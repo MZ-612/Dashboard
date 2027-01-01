@@ -63,6 +63,7 @@
     <button class="btn primary login-submit" id="loginSubmit" type="submit"><span class="login-submit-label">Enter workspace</span><span class="login-submit-arrow" aria-hidden="true">→</span></button>
    </form>
    <div class="login-message" id="loginUnavailable" role="alert" aria-live="polite" hidden></div>
+   <p class="login-help"><strong>Demo access:</strong> admin@digisolvo.com / admin123</p>
    <p class="login-help">Need access? <strong>Contact your workspace administrator.</strong></p>
   </section>
  </div>
@@ -98,7 +99,10 @@ feedback:{key:'feedback',title:'Feedback & Reviews',fields:[['id','Review ID'],[
 };
 let current='overview', editIndex=null, activeConfig=null;
 let auditLogs=[];
-let teamUsers=[];
+let teamUsers=[
+ {id:'USR-001',name:'Admin User',email:'admin@digisolvo.com',password:'admin123',role:'Admin',status:'Active',permissions:['All pages']},
+ {id:'USR-002',name:'Amir Khan',email:'amir@digisolvo.com',password:'staff123',role:'Staff',status:'Active',permissions:['Overview','Projects','Tasks','Customers']}
+];
 let currentUser={id:'',name:'',email:'',role:'Viewer',permissions:[]};
 const roleAccess={
  Admin:['overview','ecommerce','agency','orders','products','customers','suppliers','campaigns','clients','projects','tasks','employees','invoices','feedback','finance','reports','team'],
@@ -109,6 +113,12 @@ const roleAccess={
  Viewer:[,'projects','tasks']
 };
 async function persist(){
+ if(location.hostname.toLowerCase().endsWith('.github.io')){
+  localStorage.setItem('businessos-workspace-v1',JSON.stringify(db));
+  localStorage.setItem('businessos-team-v1',JSON.stringify(teamUsers));
+  localStorage.setItem('businessos-audit-v1',JSON.stringify(auditLogs));
+  return;
+ }
  let response=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({db,teamUsers,auditLogs})});
  let result=await response.json().catch(()=>({}));
  if(!response.ok)throw new Error(result.error||`Save failed (${response.status})`);
@@ -117,6 +127,17 @@ async function persist(){
  localStorage.setItem('businessos-team-v1',JSON.stringify(teamUsers));
 }
 async function loadSharedState(){
+ if(location.hostname.toLowerCase().endsWith('.github.io')){
+  try{
+   const saved=JSON.parse(localStorage.getItem('businessos-workspace-v1')||'null');
+   if(saved)Object.keys(db).forEach(k=>{if(Array.isArray(saved[k]))db[k]=saved[k]});
+   const savedUsers=JSON.parse(localStorage.getItem('businessos-team-v1')||'null');
+   if(Array.isArray(savedUsers)&&savedUsers.length)teamUsers=savedUsers;
+   const savedAudit=JSON.parse(localStorage.getItem('businessos-audit-v1')||'null');
+   if(Array.isArray(savedAudit))auditLogs=savedAudit;
+  }catch(e){}
+  return true;
+ }
  try{
   let response=await fetch('/api/state');
   if(!response.ok)throw new Error(`State request failed (${response.status})`);
@@ -210,13 +231,14 @@ function applyAccess(){
  $('#profileMenu').innerHTML=`<div class="profile-head"><strong>${currentUser.name}</strong><small class="muted">${currentUser.role} · ${currentUser.email}</small></div><button onclick="go('team')">Team & access</button><button onclick="signOut()">Sign out</button>`;
 }
 function showLoginMessage(message){let el=$('#loginMessage');el.textContent=message;el.hidden=!message}
-if(location.hostname.toLowerCase().endsWith('.github.io')){
- $('#loginForm').hidden=true;
- let notice=$('#loginUnavailable');
- notice.textContent='This GitHub Pages preview cannot authenticate accounts or save shared data. Do not enter your password here; use the Python-hosted workspace instead.';
- notice.hidden=false;
+async function signOut(){
+ if(location.hostname.toLowerCase().endsWith('.github.io')){
+  sessionStorage.removeItem('businessos-current-user');
+ }else{
+  try{let response=await fetch('/api/logout',{method:'POST'});if(!response.ok)throw new Error(`Sign-out failed (${response.status})`)}catch(error){showLoginMessage('Could not securely sign out. Check your connection and try again.');return}
+ }
+ document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#profileMenu').classList.remove('show');$('#loginback').classList.add('show');$('#loginEmail').value='';$('#loginPassword').value='';$('#loginPassword').type='password';$('#togglePassword').textContent='Show';$('#togglePassword').setAttribute('aria-label','Show password');$('#togglePassword').setAttribute('aria-pressed','false');showLoginMessage('')
 }
-async function signOut(){try{let response=await fetch('/api/logout',{method:'POST'});if(!response.ok)throw new Error(`Sign-out failed (${response.status})`)}catch(error){showLoginMessage('Could not securely sign out. Check your connection and try again.');return}document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#profileMenu').classList.remove('show');$('#loginback').classList.add('show');$('#loginEmail').value='';$('#loginPassword').value='';$('#loginPassword').type='password';$('#togglePassword').textContent='Show';$('#togglePassword').setAttribute('aria-label','Show password');$('#togglePassword').setAttribute('aria-pressed','false');showLoginMessage('')}
 $('#loginEmail').addEventListener('input',()=>showLoginMessage(''));
 $('#loginPassword').addEventListener('input',()=>showLoginMessage(''));
 $('#togglePassword').onclick=()=>{
@@ -235,6 +257,21 @@ $('#loginForm').onsubmit=async e=>{
  let u=null;
  let submit=$('#loginSubmit'),submitLabel=$('.login-submit-label');
  submit.disabled=true;submitLabel.textContent='Checking account…';
+ if(location.hostname.toLowerCase().endsWith('.github.io')){
+  await loadSharedState();
+  u=teamUsers.find(user=>user.email?.toLowerCase()===email&&user.password===password&&user.status==='Active')||null;
+  submit.disabled=false;submitLabel.textContent='Enter workspace';
+  if(!u){showLoginMessage('Sign-in failed. Use the demo account shown below or contact your workspace administrator.');return}
+  currentUser=u;
+  sessionStorage.setItem('businessos-current-user',u.id);
+  document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');$('#loginPassword').value='';
+  applyAccess();
+  let allowed=u.permissions?.includes('All pages')?roleAccess.Admin:(u.permissions?.length?u.permissions:(roleAccess[u.role]||[]));
+  if(!allowed.includes(current))go(allowed[0]||'overview');
+  else render();
+  toast('Signed in as '+u.name);
+  return;
+ }
  try{
   let response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
   let data=await response.json().catch(()=>null);
@@ -323,7 +360,20 @@ $('#recordForm').onsubmit=async e=>{
  try{await persist()}catch(error){db[activeConfig]=previousRows;toast('Could not save the record. Check the workspace server and try again.');return}
  $('#modalback').classList.remove('show');render();toast(editIndex>=0?'Record updated':'New record added');
 };
-fetch('/api/session').then(async response=>{
+if(location.hostname.toLowerCase().endsWith('.github.io')){
+ (async()=>{
+  await loadSharedState();
+  let sessionId=sessionStorage.getItem('businessos-current-user');
+  let user=teamUsers.find(u=>u.id===sessionId&&u.status==='Active');
+  if(user){
+   currentUser=user;
+   document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');
+  }else{
+   document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#loginback').classList.add('show');
+  }
+  render();
+ })();
+}else fetch('/api/session').then(async response=>{
  if(!response.ok)throw new Error('No active session');
  currentUser=await response.json();
  document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');
