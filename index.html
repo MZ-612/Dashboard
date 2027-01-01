@@ -261,7 +261,14 @@ $('#loginForm').onsubmit=async e=>{
    method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
    body:JSON.stringify({email,password})
   });
-  if(!response.ok)throw new Error(response.status===400||response.status===401?'Sign-in failed. Check your email and password.':`Sign-in service error (${response.status}).`);
+  if(!response.ok){
+   let detail=await responseError(response),message=detail.toLowerCase();
+   if(message.includes('invalid login credentials'))throw new Error('Supabase could not verify this email and password. Check the account and password in Supabase Authentication.');
+   if(message.includes('email not confirmed'))throw new Error('Confirm this account email in Supabase Authentication before signing in.');
+   if(message.includes('invalid api key')||message.includes('api key is invalid'))throw new Error('Supabase rejected the public API key. Check the project URL and publishable key.');
+   if(response.status===429)throw new Error('Too many sign-in attempts. Wait a little while, then try again.');
+   throw new Error(`Supabase sign-in failed (${response.status}): ${detail}`);
+  }
   let session=await response.json();
   if(!session.access_token||!session.user?.id)throw new Error('The sign-in service returned an invalid response.');
   saveAuthSession(session);
