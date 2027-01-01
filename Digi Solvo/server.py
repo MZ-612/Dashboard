@@ -18,6 +18,7 @@ PASSWORD_ITERATIONS = 240000
 SESSION_TTL_SECONDS = 12 * 60 * 60
 sessions = {}
 sessions_lock = threading.Lock()
+state_lock = threading.Lock()
 login_attempts = {}
 login_attempts_lock = threading.Lock()
 COOKIE_SECURE = os.environ.get("DIGISOLVO_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
@@ -145,7 +146,9 @@ def read_state():
 
 def write_state(state):
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    STATE_FILE.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary = STATE_FILE.with_suffix(STATE_FILE.suffix + ".tmp")
+    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(temporary, STATE_FILE)
 
 
 class WorkspaceHandler(SimpleHTTPRequestHandler):
@@ -252,20 +255,27 @@ class WorkspaceHandler(SimpleHTTPRequestHandler):
             if not user:
                 self.send_json(401, {"error": "Sign in required"})
                 return
-            state = read_state()
-            try:
-                if isinstance(body.get("db"), dict):
-                    state["db"] = body["db"]
-                if isinstance(body.get("teamUsers"), list) and user.get("role") in {"Admin", "Manager", "HR"}:
-                    state["teamUsers"] = prepare_team_users(
-                        body["teamUsers"], state.get("teamUsers", [])
-                    )
-                if isinstance(body.get("auditLogs"), list):
-                    state["auditLogs"] = body["auditLogs"][-100:]
-            except ValueError as error:
-                self.send_json(400, {"error": str(error)})
+            if user.get("role") == "Viewer":
+                self.send_json(403, {"error": "Your role cannot modify workspace data"})
                 return
-            write_state(state)
+            with state_lock:
+                state = read_state()
+                try:
+                    if isinstance(body.get("db"), dict):
+                        state["db"] = body["db"]
+                    if isinstance(body.get("teamUsers"), list):
+                        if user.get("role") not in {"Admin", "Manager", "HR"}:
+                            self.send_json(403, {"error": "Only authorized users can manage team accounts"})
+                            return
+                        state["teamUsers"] = prepare_team_users(
+                            body["teamUsers"], state.get("teamUsers", [])
+                        )
+                    if isinstance(body.get("auditLogs"), list):
+                        state["auditLogs"] = body["auditLogs"][-100:]
+                except ValueError as error:
+                    self.send_json(400, {"error": str(error)})
+                    return
+                write_state(state)
             self.send_json(200, {"ok": True})
             return
 

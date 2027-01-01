@@ -6,10 +6,22 @@ files (for example, GitHub Pages) will not provide those features.
 
 ## Run locally
 
-Run `python server.py` and open <http://localhost:8080>. On a new installation,
-set `DIGISOLVO_ADMIN_EMAIL` and `DIGISOLVO_ADMIN_PASSWORD` before the first
-launch to create the initial administrator. Optionally set
-`DIGISOLVO_ADMIN_NAME`. The password must be at least 12 characters.
+Run `python server.py` and open <http://localhost:8080>. No demo credentials,
+records, or accounts are included.
+
+On a new installation, set `DIGISOLVO_ADMIN_EMAIL` and
+`DIGISOLVO_ADMIN_PASSWORD` before the first launch to create the initial
+administrator. Optionally set `DIGISOLVO_ADMIN_NAME`. The password must be at
+least 12 characters.
+
+Example:
+
+```bash
+DIGISOLVO_ADMIN_NAME="Primary Administrator" \
+DIGISOLVO_ADMIN_EMAIL="admin@example.com" \
+DIGISOLVO_ADMIN_PASSWORD="replace-with-a-strong-password" \
+python server.py
+```
 
 ## Hosting
 

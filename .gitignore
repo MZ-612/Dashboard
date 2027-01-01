@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+workspace-state.json
+workspace-state.json.tmp
+.env
+.env.*
+*.log
+test-results/
+
