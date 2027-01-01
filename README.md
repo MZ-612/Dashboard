@@ -25,17 +25,23 @@ python server.py
 
 ## Hosting
 
-Use a Python-capable host connected to the GitHub repository, not GitHub Pages.
-Configure these environment variables in the host's secret/settings panel:
+### Deploy to Render
 
-- `DIGISOLVO_ADMIN_EMAIL`: initial admin email; only used when creating new state.
-- `DIGISOLVO_ADMIN_PASSWORD`: unique initial admin password; only used when creating new state.
-- `DIGISOLVO_COOKIE_SECURE`: set to `true` when the site is served over HTTPS.
-- `DIGISOLVO_STATE_FILE`: path to a persistent private disk file, such as
-  `/var/data/workspace-state.json`.
+1. In Render, choose **New > Blueprint** and connect this repository's `main`
+   branch. Render reads `render.yaml` to configure the Python web service and
+   its persistent disk.
+2. When prompted, set `DIGISOLVO_ADMIN_EMAIL` and a new, unique
+   `DIGISOLVO_ADMIN_PASSWORD` (at least 12 characters). Enter secrets only in
+   Render's dashboard; never commit them to this repository.
+3. Deploy the Blueprint. The service URL shown by Render is the login-enabled
+   website. The health check at `/healthz` confirms the server is running.
 
-Attach persistent storage at the selected state-file path. Do not commit the
-state file, account data, or environment secrets. Back up persistent data
-privately. Review the host's pricing and access settings before making the site
-public. Existing state files are not changed by the bootstrap environment
-variables; configure users through the signed-in workspace instead.
+The Blueprint mounts persistent storage at `/var/data` so accounts and
+workspace data survive service restarts and deploys. The initial admin
+environment variables are only used when that disk has no state file. Later
+account changes should be made from the signed-in workspace. Back up the
+persistent data privately and review Render's current pricing and access
+settings before deploying.
+
+GitHub Pages can publish the static files but cannot run the login API or save
+shared workspace data. Use the Render service URL for the complete app.

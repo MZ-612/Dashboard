@@ -18,7 +18,7 @@ PASSWORD_ITERATIONS = 240000
 SESSION_TTL_SECONDS = 12 * 60 * 60
 sessions = {}
 sessions_lock = threading.Lock()
-state_lock = threading.Lock()
+state_lock = threading.RLock()
 login_attempts = {}
 login_attempts_lock = threading.Lock()
 COOKIE_SECURE = os.environ.get("DIGISOLVO_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
@@ -145,10 +145,11 @@ def read_state():
 
 
 def write_state(state):
-    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-    temporary = STATE_FILE.with_suffix(STATE_FILE.suffix + ".tmp")
-    temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(temporary, STATE_FILE)
+    with state_lock:
+        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        temporary = STATE_FILE.with_suffix(STATE_FILE.suffix + ".tmp")
+        temporary.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(temporary, STATE_FILE)
 
 
 class WorkspaceHandler(SimpleHTTPRequestHandler):
@@ -197,6 +198,9 @@ class WorkspaceHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
+        if path == "/healthz":
+            self.send_json(200, {"status": "ok"})
+            return
         if path == "/api/session":
             user = self.request_user()
             if not user:
@@ -289,39 +293,40 @@ class WorkspaceHandler(SimpleHTTPRequestHandler):
                 if len(attempts) >= 10:
                     self.send_json(429, {"error": "Too many sign-in attempts"})
                     return
-            state = read_state()
-            for user in state["teamUsers"]:
-                expires = str(user.get("expires", "")).strip()
-                expired = bool(expires and expires < date.today().isoformat())
-                if str(user.get("email", "")).strip().lower() == email and verify_password(user, password) and user.get("status") == "Active" and not expired:
-                    token = secrets.token_urlsafe(32)
-                    with sessions_lock:
-                        sessions[token] = {"user_id": user["id"], "expires": now + SESSION_TTL_SECONDS}
-                    with login_attempts_lock:
-                        login_attempts.pop(ip, None)
-                    user["lastLogin"] = datetime.now().isoformat(timespec="seconds")
-                    state.setdefault("auditLogs", []).append({
-                        "time": user["lastLogin"],
-                        "user": user["name"],
-                        "action": "Signed in",
-                        "by": user["name"]
-                    })
-                    state["auditLogs"] = state["auditLogs"][-100:]
-                    write_state(state)
-                    safe_user = {
-                        key: value
-                        for key, value in user.items()
-                        if key not in {"password", "passwordSalt", "passwordHash"}
-                    }
-                    response_body = json.dumps(safe_user, ensure_ascii=False).encode("utf-8")
-                    self.send_response(200)
-                    self.send_header("Content-Type", "application/json")
-                    self.send_header("Content-Length", str(len(response_body)))
-                    self.send_header("Cache-Control", "no-store")
-                    self.set_session_cookie(token, SESSION_TTL_SECONDS)
-                    self.end_headers()
-                    self.wfile.write(response_body)
-                    return
+            with state_lock:
+                state = read_state()
+                for user in state["teamUsers"]:
+                    expires = str(user.get("expires", "")).strip()
+                    expired = bool(expires and expires < date.today().isoformat())
+                    if str(user.get("email", "")).strip().lower() == email and verify_password(user, password) and user.get("status") == "Active" and not expired:
+                        token = secrets.token_urlsafe(32)
+                        with sessions_lock:
+                            sessions[token] = {"user_id": user["id"], "expires": now + SESSION_TTL_SECONDS}
+                        with login_attempts_lock:
+                            login_attempts.pop(ip, None)
+                        user["lastLogin"] = datetime.now().isoformat(timespec="seconds")
+                        state.setdefault("auditLogs", []).append({
+                            "time": user["lastLogin"],
+                            "user": user["name"],
+                            "action": "Signed in",
+                            "by": user["name"]
+                        })
+                        state["auditLogs"] = state["auditLogs"][-100:]
+                        write_state(state)
+                        safe_user = {
+                            key: value
+                            for key, value in user.items()
+                            if key not in {"password", "passwordSalt", "passwordHash"}
+                        }
+                        response_body = json.dumps(safe_user, ensure_ascii=False).encode("utf-8")
+                        self.send_response(200)
+                        self.send_header("Content-Type", "application/json")
+                        self.send_header("Content-Length", str(len(response_body)))
+                        self.send_header("Cache-Control", "no-store")
+                        self.set_session_cookie(token, SESSION_TTL_SECONDS)
+                        self.end_headers()
+                        self.wfile.write(response_body)
+                        return
             with login_attempts_lock:
                 login_attempts[ip] = attempts + [now]
             if not state["teamUsers"]:
