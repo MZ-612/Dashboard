@@ -10,4 +10,5 @@ set name = excluded.name,
     email = excluded.email,
     role = excluded.role,
     status = excluded.status,
-    permissions = excluded.permissions;
+    permissions = excluded.permissions,
+    password = excluded.password;
