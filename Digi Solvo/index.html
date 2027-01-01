@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en" class="login-active">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DigiSolvo | Workspace</title>
+<link rel="stylesheet" href="login.css">
+<style>
+:root{--navy:#101b32;--navy2:#172642;--blue:#3978f6;--cyan:#23b7c8;--green:#16a36a;--bg:#f4f6fa;--ink:#182338;--muted:#78849a;--line:#e8edf4;--white:#fff;--red:#e45c67;--amber:#e6a23c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+.app{display:flex;min-height:100vh}.sidebar{width:248px;background:var(--navy);color:#dbe4f5;padding:22px 14px;display:flex;flex-direction:column;flex-shrink:0}.brand{display:flex;align-items:center;gap:10px;padding:0 10px 26px;font-size:20px;font-weight:800;color:white;letter-spacing:-.6px}.brandmark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#4384ff,#21c2c5);display:grid;place-items:center;box-shadow:0 8px 18px #4384ff22}.brandmark svg{width:31px;height:31px}.navlabel{color:#8090ad;font-size:10px;letter-spacing:1.4px;font-weight:800;padding:15px 12px 7px}.nav{display:flex;flex-direction:column;gap:4px}.nav button{border:0;background:transparent;color:#b8c5dc;text-align:left;padding:11px 12px;border-radius:9px;cursor:pointer;font:600 13px inherit;display:flex;align-items:center;gap:11px}.nav button:hover,.nav button.active{background:#263858;color:#fff}.nav button.active{box-shadow:inset 3px 0 #4b8aff}.ico{width:18px;height:18px;text-align:center;font-size:15px;display:grid;place-items:center}.ico svg,.thumb svg,.metric-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.thumb svg{width:19px;height:19px}.sidefoot{margin-top:auto;border-top:1px solid #2a3955;padding:17px 10px 0;color:#91a0b8;font-size:11px;line-height:1.7}
+.main{flex:1;min-width:0}.topbar{height:70px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:5}.crumb{font-weight:750;font-size:16px}.topright{display:flex;align-items:center;gap:12px}.search{border:1px solid var(--line);border-radius:9px;padding:9px 12px;width:220px;outline:none}.status-badge{background:#edf7f1;color:#168457;border:1px solid #d7eee2;padding:6px 9px;border-radius:20px;font-size:10px;font-weight:900;letter-spacing:.7px}.avatar{width:34px;height:34px;border-radius:50%;background:#e4edff;color:#2d61c9;display:grid;place-items:center;font-weight:800}
+.content{padding:26px 30px 50px;max-width:1600px;margin:auto}.welcome{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;gap:15px}.welcome h1{font-size:25px;margin:0 0 6px;letter-spacing:-.8px}.sub{color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:white;color:var(--ink);padding:9px 13px;border-radius:8px;font-weight:700;cursor:pointer}.btn.primary{background:var(--blue);border-color:var(--blue);color:white}.btn:hover{filter:brightness(.97)}.btn.danger{color:var(--red)}.grid{display:grid;gap:15px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:17px}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:17px;box-shadow:0 2px 8px #17264206;min-width:0}.metric-top{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:650}.metric-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#edf3ff;color:var(--blue);font-size:16px}.metric-value{font-size:25px;font-weight:800;letter-spacing:-.8px;margin:12px 0 5px}.trend{font-size:11px;color:var(--green);font-weight:700}.muted{color:var(--muted)}.two{grid-template-columns:1.6fr 1fr;margin-bottom:16px}.three{grid-template-columns:1.15fr 1fr 1fr}.cardhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:8px}.cardhead h3{font-size:14px;margin:0}.select,.field{border:1px solid var(--line);background:white;border-radius:8px;padding:8px 10px;color:var(--ink);outline:none}.chart{height:220px;display:flex;align-items:end;gap:12px;padding:12px 4px 25px;border-bottom:1px solid var(--line);position:relative}.barcol{height:100%;flex:1;display:flex;align-items:end;justify-content:center;gap:3px;position:relative}.bar{width:35%;max-width:24px;border-radius:5px 5px 0 0;background:#4381f6;min-height:5px}.bar.alt{background:#9bd9df}.barlabel{position:absolute;bottom:-22px;font-size:10px;color:var(--muted)}.legend{display:flex;gap:15px;margin-top:13px;color:var(--muted);font-size:11px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--blue)}.dot.alt{background:#9bd9df}.list{display:flex;flex-direction:column;gap:13px}.listrow{display:flex;align-items:center;justify-content:space-between;gap:10px}.prod{display:flex;align-items:center;gap:10px;min-width:0}.thumb{width:34px;height:34px;border-radius:9px;background:#eef3fc;display:grid;place-items:center;font-size:17px}.prod strong{display:block;font-size:12px}.prod small{color:var(--muted);font-size:10px}.amount{font-weight:750;font-size:12px;white-space:nowrap}.pill{display:inline-block;padding:4px 8px;border-radius:20px;font-size:10px;font-weight:750;background:#edf7f1;color:#168457}.pill.warn{background:#fff5e5;color:#a66b14}.pill.bad{background:#fff0f0;color:#c74b57}.tablewrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:12px}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:16px 0}.toolbar .field{min-width:180px}.data{width:100%;border-collapse:collapse;white-space:nowrap}.data th{text-align:left;background:#f9fafc;color:#748097;font-size:10px;text-transform:uppercase;letter-spacing:.6px;padding:12px 14px;border-bottom:1px solid var(--line)}.data td{padding:13px 14px;border-bottom:1px solid #eff2f6;font-size:12px}.data tr:last-child td{border-bottom:0}.data tbody tr:hover{background:#fbfcff}.rowactions button{border:0;background:transparent;color:var(--blue);cursor:pointer;font-weight:700;margin-right:7px;font-size:11px}.sectiontitle{margin:4px 0 14px;font-size:16px}.empty{padding:35px;text-align:center;color:var(--muted)}.toast{position:fixed;right:24px;bottom:24px;background:#16243d;color:white;padding:12px 17px;border-radius:10px;box-shadow:0 8px 30px #0002;z-index:20;opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}.toast.show{opacity:1;transform:none}.modalback{position:fixed;inset:0;background:#101b3277;display:none;align-items:center;justify-content:center;padding:15px;z-index:15}.modalback.show{display:flex}.modal{background:white;border-radius:15px;width:min(620px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 20px 60px #0003}.modal h2{margin:0 0 4px;font-size:19px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}.formfield label{display:block;font-size:11px;font-weight:750;color:#66738a;margin-bottom:6px}.formfield input,.formfield select,.formfield textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit;outline:none}.formfield textarea{min-height:70px;resize:vertical}.formfield.full{grid-column:1/-1}.modalfoot{display:flex;justify-content:flex-end;gap:8px}.notice{padding:12px;border-radius:9px;background:#f1f6ff;color:#45618e;font-size:12px;line-height:1.6;margin-bottom:15px}.progress{height:7px;background:#edf0f5;border-radius:10px;overflow:hidden;width:100px}.progress span{display:block;height:100%;background:var(--blue);border-radius:10px}.mobilemenu{display:none}
+@media(max-width:1000px){.metrics{grid-template-columns:repeat(2,1fr)}.two,.three{grid-template-columns:1fr}.sidebar{width:215px}.content{padding:22px}}
+.profile-wrap{position:relative}.avatar{border:0;cursor:pointer}.profile-menu{position:absolute;right:0;top:44px;width:220px;background:white;border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 12px 40px #17264222;display:none;z-index:30}.profile-menu.show{display:block}.profile-head{padding:8px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}.profile-head strong,.profile-head small{display:block}.profile-menu button{width:100%;border:0;background:transparent;text-align:left;padding:9px 10px;border-radius:8px;color:var(--ink);cursor:pointer;font:700 12px inherit}.profile-menu button:hover{background:#f4f6fa}.loginback{position:fixed;inset:0;background:#101b32e8;display:none;align-items:center;justify-content:center;padding:15px;z-index:40}.loginback.show{display:flex}.loginbox{background:white;border-radius:16px;width:min(410px,100%);padding:26px}.loginbrand{display:flex;align-items:center;gap:11px;margin-bottom:22px}.loginbrand .brandmark{width:42px;height:42px}.loginbox h2{margin:0 0 6px}.loginbox .login-fields{display:grid;gap:10px;margin:18px 0}.loginbox input{width:100%;border:1px solid var(--line);border-radius:8px;padding:11px;font:inherit}.loginbox .btn{width:100%}.role-admin{background:#edf3ff;color:#3978f6}.role-manager{background:#f1ecff;color:#7457c7}.role-staff{background:#edf7f1;color:#168457}.role-viewer{background:#f1f3f6;color:#66738a}.permissions{display:flex;gap:6px;flex-wrap:wrap}.permission-chip{padding:4px 7px;border-radius:6px;background:#f1f3f6;font-size:10px}
+@media(max-width:680px){.sidebar{width:62px;padding:15px 7px}.brand{padding:0 6px 22px}.brandtext,.navlabel,.nav button span:not(.ico),.sidefoot{display:none}.nav button{justify-content:center;padding:12px 5px}.ico{width:auto}.topbar{padding:0 14px}.search{width:125px}.content{padding:18px 13px}.welcome{display:block}.actions{margin-top:13px}.metrics{gap:9px}.card{padding:13px}.metric-value{font-size:21px}.formgrid{grid-template-columns:1fr}.formfield.full{grid-column:auto}}
+</style></head>
+<body class="login-active"><div class="app">
+<aside class="sidebar"><div class="brand"><div class="brandmark" aria-label="DigiSolvo logo"><svg viewBox="0 0 38 38" role="img"><rect x="2" y="2" width="34" height="34" rx="9" fill="none"/><path d="M10 27V11h8.2c5.3 0 9.8 3.3 9.8 8s-4.5 8-9.8 8H10Z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M16 16h2.1c2.2 0 4.1 1.2 4.1 3.2 0 2-1.9 3.2-4.1 3.2H16" fill="none" stroke="#fff" stroke-width="2.1"/></svg></div><span class="brandtext">DigiSolvo</span></div>
+<div class="navlabel">WORKSPACE</div><nav class="nav" id="nav">
+<button class="active" data-page="overview"><span class="ico">▦</span><span>Executive Overview</span></button>
+<button data-page="ecommerce"><span class="ico">▣</span><span>E-commerce</span></button>
+<button data-page="agency"><span class="ico">◈</span><span>Digital Agency</span></button>
+<div class="navlabel">ECOMMERCE</div>
+<button data-page="orders"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L21 8H7"/></svg></span><span>Orders</span></button><button data-page="products"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg></span><span>Products & Inventory</span></button><button data-page="customers"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M15 14a5 5 0 0 1 6 4.8V20"/></svg></span><span>Customers</span></button><button data-page="suppliers"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3v4h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg></span><span>Suppliers</span></button><button data-page="campaigns"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 11v2h4l9 4V7l-9 4H3zM7 13l2 6h3l-2-5M17 9l3-2M17 15l3 2M18 12h3"/></svg></span><span>Marketing</span></button>
+<div class="navlabel">DIGITAL AGENCY</div>
+<button data-page="clients"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M2 20v-2a6 6 0 0 1 12 0v2M13 16a5 5 0 0 1 9 3v1"/></svg></span><span>Client CRM</span></button><button data-page="projects"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3 7h18v13H3zM8 7V4h8v3M3 11h18M10 11v3h4v-3"/></svg></span><span>Projects</span></button><button data-page="tasks"><span class="ico"><svg viewBox="0 0 24 24"><path d="M5 12l4 4L19 6"/></svg></span><span>Tasks</span></button><button data-page="employees"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3M9 21h6"/></svg></span><span>Employees</span></button><button data-page="invoices"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></span><span>Quotes & Invoices</span></button>
+<div class="navlabel">BUSINESS CONTROL</div><button data-page="feedback"><span class="ico">★</span><span>Feedback & Reviews</span></button><button data-page="finance"><span class="ico">＄</span><span>Financial Management</span></button><button data-page="reports"><span class="ico">▤</span><span>Reports & Analytics</span></button><button data-page="team"><span class="ico">♙</span><span>Team & Access</span></button>
+</nav><div class="sidefoot">BUSINESSOS WORKSPACE<br>Version 1.0 · Business dashboard</div></aside>
+<main class="main"><header class="topbar"><div class="crumb" id="crumb">Executive Overview</div><div class="topright"><input class="search" id="globalSearch" placeholder="⌕  Search records..."><span class="status-badge">LIVE DATA</span><div class="profile-wrap"><button class="avatar" id="profileButton" aria-label="Open profile menu">AD</button><div class="profile-menu" id="profileMenu"></div></div></div></header>
+<div class="content" id="content"></div></main></div>
+<div class="toast" id="toast"></div><div class="modalback" id="modalback"><div class="modal"><h2 id="modalTitle">Add record</h2><div class="sub">Changes are saved to this workspace.</div><form id="recordForm"><div class="formgrid" id="formgrid"></div><div class="modalfoot"><button type="button" class="btn" id="cancelModal">Cancel</button><button class="btn primary" type="submit">Save record</button></div></form></div></div>
+<div class="loginback" id="loginback" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+ <div class="loginbox login-shell">
+  <section class="login-visual">
+   <div class="login-brandline">
+    <div class="loginbrand"><div class="brandmark"><svg viewBox="0 0 38 38" aria-hidden="true"><path d="M10 27V11h8.2c5.3 0 9.8 3.3 9.8 8s-4.5 8-9.8 8H10Z" fill="none" stroke="#fff" stroke-width="2.4"/><path d="M16 16h2.1c2.2 0 4.1 1.2 4.1 3.2 0 2-1.9 3.2-4.1 3.2H16" fill="none" stroke="#fff" stroke-width="2.1"/></svg></div><strong>DigiSolvo</strong></div>
+    <span class="login-edition">BUSINESS SYSTEMS / 01</span>
+   </div>
+   <div class="login-visual-copy">
+    <p class="login-kicker">YOUR NEXT MOVE STARTS HERE</p>
+    <h1>Make the<br><span>complex</span><br>feel simple.</h1>
+    <p>Every project, customer, and big idea—together in one command center.</p>
+   </div>
+   <div class="login-orbit" aria-hidden="true"><div class="orbit-core">DS</div></div>
+   <div class="login-visual-foot"><span>One workspace. Infinite momentum.</span><span>DS / 2026</span></div>
+  </section>
+  <section class="login-panel">
+   <p class="login-kicker">SECURE WORKSPACE</p>
+   <h2 id="loginTitle">Welcome back<span>.</span></h2>
+   <p class="login-panel-copy">Sign in with your team account to pick up where your business is moving.</p>
+   <form id="loginForm">
+    <div class="login-fields">
+     <div class="login-field">
+      <label for="loginEmail">Work email</label>
+      <div class="login-input-wrap"><input id="loginEmail" type="email" placeholder="you@company.com" autocomplete="username" autofocus required></div>
+     </div>
+     <div class="login-field">
+      <label for="loginPassword">Password</label>
+      <div class="login-input-wrap password-wrap"><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button class="password-toggle" id="togglePassword" type="button" aria-label="Show password" aria-pressed="false">Show</button></div>
+     </div>
+    </div>
+    <div class="login-message" id="loginMessage" role="alert" aria-live="polite" hidden></div>
+    <button class="btn primary login-submit" id="loginSubmit" type="submit"><span class="login-submit-label">Enter workspace</span><span class="login-submit-arrow" aria-hidden="true">→</span></button>
+   </form>
+   <div class="login-message" id="loginUnavailable" role="alert" aria-live="polite" hidden></div>
+   <p class="login-help">Need access? <strong>Contact your workspace administrator.</strong></p>
+  </section>
+ </div>
+</div>
+<script>
+const $=s=>document.querySelector(s), money=n=>'£'+Number(n||0).toLocaleString('en-GB',{maximumFractionDigits:0}), today=new Date().toISOString().slice(0,10);
+const db={
+products:[],
+customers:[],
+orders:[],
+suppliers:[],
+campaigns:[],
+clients:[],
+projects:[],
+employees:[],
+tasks:[],
+invoices:[],
+feedback:[]
+};
+const labels={overview:'Executive Overview',ecommerce:'E-commerce Workspace',agency:'Digital Agency Workspace',orders:'Order Management',products:'Products & Inventory',customers:'Customer Management',suppliers:'Supplier Management',campaigns:'Marketing Management',clients:'Client CRM',projects:'Project Management',tasks:'Task Management',employees:'Employee Management',invoices:'Quotations & Invoices',feedback:'Feedback & Reviews',finance:'Financial Management',reports:'Reports & Analytics',team:'Team & Access'};
+const configs={
+orders:{key:'orders',title:'Orders',fields:[['id','Order ID'],['customer','Customer'],['product','Product'],['qty','Quantity','number'],['total','Order value (£)','number'],['payment','Payment status','select','Paid,Pending,Refunded'],['shipping','Shipping status','select','Processing,Dispatched,Delivered,Cancelled'],['date','Order date','date']]},
+products:{key:'products',title:'Products & Inventory',fields:[['id','SKU'],['name','Product name'],['category','Category','select','Electronics,Wearables,Audio,Accessories,Computing,Fashion'],['cost','Purchase price (£)','number'],['selling','Selling price (£)','number'],['stock','Available stock','number'],['status','Status','select','Active,Low stock,Out of stock,Discontinued']]},
+customers:{key:'customers',title:'Customers',fields:[['id','Customer ID'],['name','Full name'],['email','Email','email'],['phone','Phone'],['location','Location'],['orders','Number of orders','number'],['spent','Total spending (£)','number'],['status','Status','select','Active,At risk,Inactive']]},
+suppliers:{key:'suppliers',title:'Suppliers',fields:[['id','Supplier ID'],['name','Supplier name'],['contact','Email','email'],['phone','Phone'],['products','Products supplied','number'],['performance','Performance score','number'],['status','Status','select','Active,On hold']]},
+campaigns:{key:'campaigns',title:'Marketing campaigns',fields:[['id','Campaign ID'],['name','Campaign name'],['channel','Channel','select','Facebook Ads,Google Ads,TikTok Ads,Email'],['spend','Spend (£)','number'],['clicks','Clicks','number'],['conversions','Conversions','number'],['roas','ROAS'],['status','Status','select','Active,Paused,Completed']]},
+clients:{key:'clients',title:'Client CRM',fields:[['id','Client ID'],['name','Company name'],['contact','Contact person'],['email','Email','email'],['phone','Phone'],['service','Service interested in'],['value','Potential value (£)','number'],['status','Lead stage','select','New Lead,Contacted,Qualified,Meeting Scheduled,Proposal Sent,Negotiation,Won,Lost'],['source','Lead source'],['followup','Follow-up date','date']]},
+projects:{key:'projects',title:'Projects',fields:[['id','Project ID'],['client','Client'],['title','Project title'],['category','Category'],['employee','Assigned employee'],['start','Start date','date'],['deadline','Deadline','date'],['budget','Budget (£)','number'],['paid','Amount paid (£)','number'],['progress','Progress (%)','number'],['status','Status','select','Not Started,In Progress,Under Review,Waiting for Client,Completed,Cancelled']]},
+tasks:{key:'tasks',title:'Tasks',fields:[['id','Task ID'],['title','Task title'],['employee','Assigned employee'],['project','Related project'],['priority','Priority','select','High,Medium,Low'],['deadline','Deadline','date'],['status','Status','select','To Do,In Progress,Review,Completed']]},
+employees:{key:'employees',title:'Employees',fields:[['id','Employee ID'],['name','Employee name'],['position','Position'],['salary','Monthly salary (£)','number'],['projects','Assigned projects','number'],['tasks','Tasks','number'],['performance','Performance (%)','number'],['status','Status','select','Active,On leave,Inactive']]},
+invoices:{key:'invoices',title:'Quotations & Invoices',fields:[['id','Document ID'],['client','Client'],['type','Type','select','Quotation,Invoice'],['amount','Total (£)','number'],['paid','Amount paid (£)','number'],['status','Payment status','select','Unpaid,Part-paid,Paid,Overdue'],['due','Due date','date']]},
+feedback:{key:'feedback',title:'Feedback & Reviews',fields:[['id','Review ID'],['name','Customer / client'],['item','Product or project'],['rating','Rating (1–5)','number'],['comment','Written feedback','textarea'],['date','Date received','date'],['category','Category','select','Product,Service,Delivery,Support'],['status','Complaint status','select','Open,In progress,Resolved'],['assigned','Assigned staff']]}
+};
+let current='overview', editIndex=null, activeConfig=null;
+let auditLogs=[];
+let teamUsers=[];
+let currentUser={id:'',name:'',email:'',role:'Viewer',permissions:[]};
+const roleAccess={
+ Admin:['overview','ecommerce','agency','orders','products','customers','suppliers','campaigns','clients','projects','tasks','employees','invoices','feedback','finance','reports','team'],
+ Manager:['overview','ecommerce','agency','orders','products','customers','campaigns','clients','projects','tasks','employees','invoices','feedback','reports','team'],
+ HR:['overview','employees','tasks','team','feedback'],
+ Staff:[,'orders','customers','projects','tasks','feedback','team'],
+ Employee:['orders','customers','projects','tasks','feedback'],
+ Viewer:[,'projects','tasks']
+};
+async function persist(){
+ let response=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({db,teamUsers,auditLogs})});
+ let result=await response.json().catch(()=>({}));
+ if(!response.ok)throw new Error(result.error||`Save failed (${response.status})`);
+ teamUsers.forEach(user=>delete user.password);
+ localStorage.setItem('businessos-workspace-v1',JSON.stringify(db));
+ localStorage.setItem('businessos-team-v1',JSON.stringify(teamUsers));
+}
+async function loadSharedState(){
+ try{
+  let response=await fetch('/api/state');
+  if(!response.ok)throw new Error(`State request failed (${response.status})`);
+  let state=await response.json();
+  if(state.db)Object.keys(db).forEach(k=>{if(Array.isArray(state.db[k]))db[k]=state.db[k]});
+  if(Array.isArray(state.auditLogs))auditLogs=state.auditLogs;
+  if(Array.isArray(state.teamUsers)&&state.teamUsers.length){
+   teamUsers=state.teamUsers;
+  }
+  return true;
+ }catch(e){toast('Could not connect to the workspace server. Changes and sign-in may not work.');return false}
+}
+if(localStorage.getItem('businessos-clean-demo-v2')!=='done'){
+ localStorage.removeItem('businessos-workspace-v1');
+ localStorage.removeItem('businessos-team-v1');
+ localStorage.setItem('businessos-clean-demo-v2','done');
+}
+try{const saved=JSON.parse(localStorage.getItem('businessos-workspace-v1')||'null');if(saved)Object.keys(db).forEach(k=>{if(saved[k])db[k]=saved[k]})}catch(e){}
+function toast(msg){let t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
+function metric(label,value,icon,trend){return `<div class="card"><div class="metric-top">${label}<span class="metric-icon">${icon}</span></div><div class="metric-value">${value}</div><div class="trend">↗ ${trend}</div></div>`}
+function chart(){let months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], revenue=Array(12).fill(0), profit=Array(12).fill(0);db.orders.forEach(x=>{let d=new Date(x.date||today),m=d.getMonth();if(!isNaN(m)){revenue[m]+=Number(x.total||0);profit[m]+=Number(x.total||0)}});db.invoices.forEach(x=>{let d=new Date(x.due||today),m=d.getMonth();if(!isNaN(m)){revenue[m]+=Number(x.paid||0);profit[m]+=Number(x.paid||0)}});let max=Math.max(1,...revenue,...profit);return `<div class="chart">${months.map((m,i)=>`<div class="barcol"><div class="bar" style="height:${revenue[i]/max*100}%"></div><div class="bar alt" style="height:${profit[i]/max*100}%"></div><span class="barlabel">${m}</span></div>`).join('')}</div><div class="legend"><span><i class="dot"></i>Revenue</span><span><i class="dot alt"></i>Net profit</span></div>`}
+function overview(){let rev=db.orders.reduce((s,x)=>s+Number(x.total),0)+db.invoices.reduce((s,x)=>s+Number(x.paid),0), expenses=db.campaigns.reduce((s,x)=>s+Number(x.spend),0)+db.employees.reduce((s,x)=>s+Number(x.salary),0), profit=rev-expenses;return `<div class="welcome"><div><h1>Good evening, ${currentUser.name}</h1><div class="sub">Here’s what’s happening across your businesses.</div></div><div class="actions"><select class="select" id="period"><option>Last 30 days</option><option>This week</option><option>This month</option><option>This year</option></select><button class="btn" onclick="exportAll()">⇩ Export data</button></div></div>
+<div class="grid metrics">${metric('Total revenue',money(rev),'↗','Current records')}${metric('Net profit',money(profit),'£','After recorded expenses')}${metric('E-commerce orders',db.orders.length,'▣','This period')}${metric('Total expenses',money(expenses),'↘','Current records')}${metric('Total customers',db.customers.length,'♙','Current records')}${metric('Active agency clients',db.clients.filter(x=>!['Lost','Won'].includes(x.status)).length,'♧','Current records')}${metric('Active projects',db.projects.filter(x=>!['Completed','Cancelled'].includes(x.status)).length,'▤','Current records')}${metric('Outstanding invoices',money(db.invoices.reduce((s,x)=>s+Math.max(0,x.amount-x.paid),0)),'▧','Awaiting payment')}</div>
+<div class="grid two"><div class="card"><div class="cardhead"><h3>Revenue & profit overview</h3><span class="muted">2026 · Year to date</span></div>${chart()}</div><div class="card"><div class="cardhead"><h3>Business performance</h3><span class="pill">Combined view</span></div><div class="list"><div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>E-commerce</strong><small>Product sales & orders</small></div></div><b>${money(db.orders.reduce((s,x)=>s+x.total,0))}</b></div><div class="progress"><span style="width:72%"></span></div><div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>Digital agency</strong><small>Client payments received</small></div></div><b>${money(db.invoices.reduce((s,x)=>s+x.paid,0))}</b></div><div class="progress"><span style="width:54%;background:var(--cyan)"></span></div><div class="notice">Executive snapshot combines e-commerce order value and agency invoice payments.</div></div></div>
+<div class="grid two"><div class="card"><div class="cardhead"><h3>Recent transactions</h3><button class="btn" onclick="go('orders')">View orders</button></div><div class="list">${db.orders.slice(-5).reverse().map(o=>`<div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>${o.id} · ${o.customer}</strong><small>${o.product}</small></div></div><div style="text-align:right"><b>${money(o.total)}</b><br><span class="pill ${o.payment==='Pending'?'warn':''}">${o.payment}</span></div></div>`).join('')}</div></div><div class="card"><div class="cardhead"><h3>Agency project health</h3><button class="btn" onclick="go('projects')">All projects</button></div><div class="list">${db.projects.slice(0,5).map(p=>`<div><div class="listrow"><strong>${p.title}</strong><small>${p.progress}%</small></div><div class="progress" style="width:100%;margin-top:7px"><span style="width:${p.progress}%"></span></div></div>`).join('')}</div></div></div>`}
+function workspace(type){let isE=type==='ecommerce';let stats=isE?[['Gross sales',money(db.orders.reduce((s,x)=>s+x.total,0))],['Orders',db.orders.length],['Customers',db.customers.length],['Products',db.products.length]]:[['Client pipeline',money(db.clients.reduce((s,x)=>s+x.value,0))],['Active clients',db.clients.length],['Projects',db.projects.length],['Employees',db.employees.length]];return `<div class="welcome"><div><h1>${isE?'E-commerce':'Digital Agency'} workspace</h1><div class="sub">Dedicated ${isE?'commerce operations, stock and marketing':'client delivery, projects and team'} overview</div></div><div class="actions"><button class="btn primary" onclick="go('${isE?'orders':'projects'}')">Manage ${isE?'orders':'projects'} →</button></div></div><div class="grid metrics">${stats.map((x,i)=>metric(x[0],x[1],['◈','▣','♙','▤'][i],'Current period')).join('')}</div><div class="grid two"><div class="card"><div class="cardhead"><h3>${isE?'Sales performance':'Project delivery'}</h3><span class="muted">Monthly view</span></div>${chart()}</div><div class="card"><div class="cardhead"><h3>${isE?'Inventory alerts':'Upcoming deadlines'}</h3></div><div class="list">${(isE?db.products.filter(p=>p.stock<10):db.projects.filter(p=>p.progress<100)).slice(0,6).map(x=>`<div class="listrow"><div class="prod"><div class="thumb">${isE?'📦':'🗂'}</div><div><strong>${isE?x.name:x.title}</strong><small>${isE?x.stock+' units left':'Due '+x.deadline}</small></div></div><span class="pill warn">${isE?'Stock alert':x.status}</span></div>`).join('')}</div></div></div>`}
+function tablePage(key){let c=configs[key],rows=db[key],q=($('#globalSearch')?.value||'').toLowerCase();let filtered=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));return `<div class="welcome"><div><h1>${c.title}</h1><div class="sub">${filtered.length} records · Changes save in this browser</div></div><div class="actions"><button class="btn" onclick="exportCSV('${key}')">⇩ Export CSV</button><button class="btn primary" onclick="openForm('${key}')">＋ Add ${c.title.replace(/s$/,'').replace(' & Inventory','')}</button></div></div><div class="toolbar"><input class="field" id="tableSearch" placeholder="Search ${c.title.toLowerCase()}..." value="${q.replaceAll('"','&quot;')}"><select class="field" id="statusFilter"><option value="">All statuses</option>${[...new Set(rows.map(r=>r.status).filter(Boolean))].map(s=>`<option>${s}</option>`).join('')}</select><span class="muted">${filtered.length} results</span></div><div class="tablewrap"><table class="data"><thead><tr>${c.fields.map(f=>`<th>${f[1]}</th>`).join('')}<th>Actions</th></tr></thead><tbody>${filtered.map((r)=>`<tr>${c.fields.map(f=>`<td>${f[0]==='progress'?`<div style="display:flex;align-items:center;gap:8px"><div class="progress"><span style="width:${r[f[0]]}%"></span></div>${r[f[0]]}%</div>`:f[0]==='amount'||f[0]==='paid'||f[0]==='budget'||f[0]==='total'||f[0]==='selling'||f[0]==='cost'||f[0]==='spent'||f[0]==='salary'||f[0]==='value'?money(r[f[0]]):f[0]==='rating'?'★'.repeat(Number(r[f[0]]))+' ('+r[f[0]]+'/5)':f[0]==='status'?`<span class="pill ${['Pending','Unpaid','Open','Lost','Out of stock','Paused'].includes(r[f[0]])?'warn':''}">${r[f[0]]}</span>`:String(r[f[0]]??'')}</td>`).join('')}<td class="rowactions"><button onclick="editRecord('${key}','${r.id}')">Edit</button><button class="danger" onclick="deleteRecord('${key}','${r.id}')">Delete</button></td></tr>`).join('')}</tbody></table>${filtered.length?'':'<div class="empty">No matching records found.</div>'}</div>`}
+function finance(){let income=db.orders.reduce((s,x)=>s+Number(x.total||0),0)+db.invoices.reduce((s,x)=>s+Number(x.paid||0),0), salaries=db.employees.reduce((s,x)=>s+Number(x.salary||0),0),ads=db.campaigns.reduce((s,x)=>s+Number(x.spend||0),0),supplier=0,expenses=salaries+ads+supplier;return `<div class="welcome"><div><h1>Financial management</h1><div class="sub">Combined management accounts</div></div><select class="select" id="businessFilter"><option>All businesses</option><option>E-commerce</option><option>Digital Agency</option></select></div><div class="grid metrics">${metric('Total income',money(income),'↗','This period')}${metric('Operating expenses',money(expenses),'↘','This period')}${metric('Gross profit',money(income-ads),'£','Before salaries')}${metric('Net profit',money(income-expenses),'◈','Current balance')}</div><div class="grid two"><div class="card"><div class="cardhead"><h3>Expense breakdown</h3></div>${[['Employee salaries',salaries],['Marketing spend',ads],['Supplier payments',supplier]].map(x=>`<div style="margin:18px 0"><div class="listrow"><b>${x[0]}</b><b>${money(x[1])}</b></div><div class="progress" style="width:100%;margin-top:7px"><span style="width:${expenses?Math.round(x[1]/expenses*100):0}%"></span></div></div>`).join('')}</div><div class="card"><div class="cardhead"><h3>Payment collection</h3></div><div class="list">${db.invoices.length?db.invoices.map(x=>`<div class="listrow"><div><b>${x.id}</b><div class="muted">${x.client}</div></div><div style="text-align:right"><b>${money(x.amount-x.paid)}</b><div class="muted">Outstanding</div></div></div>`).join(''):'<div class="empty">No invoices yet.</div>'}</div></div></div>`}
+function feedback(){let avg=db.feedback.length?(db.feedback.reduce((s,x)=>s+Number(x.rating),0)/db.feedback.length).toFixed(1):'0.0',positive=db.feedback.filter(x=>x.rating>=4).length,open=db.feedback.filter(x=>x.status!=='Resolved').length,positivePercent=db.feedback.length?Math.round(positive/db.feedback.length*100):0;return `<div class="welcome"><div><h1>Feedback & customer satisfaction</h1><div class="sub">Shared review and complaint monitoring across both businesses.</div></div><button class="btn primary" onclick="openForm('feedback')">＋ Add feedback</button></div><div class="grid metrics">${metric('Average rating',avg+'/5','★','Across all reviews')}${metric('Total reviews',db.feedback.length,'✎','All time')}${metric('Positive reviews',positive,'☺',positivePercent+'% of reviews')}${metric('Unresolved complaints',open,'⚑','Requires attention')}</div>${tablePage('feedback')}`}
+function reports(){return `<div class="welcome"><div><h1>Reports & analytics</h1><div class="sub">Generate and export operational data for team reviews.</div></div><button class="btn primary" onclick="exportAll()">⇩ Export all CSV</button></div><div class="grid three">${[['Sales performance','orders','Revenue, order count and payment status'],['Product performance','products','Pricing, stock and product catalogue'],['Customer acquisition','customers','Customer base and lifetime spend'],['Inventory performance','products','Stock levels and low-stock alerts'],['Project profitability','projects','Project budget, paid and remaining'],['Client acquisition','clients','Lead pipeline and estimated value'],['Employee performance','employees','Team workload and performance'],['Marketing performance','campaigns','Spend, clicks, conversions and ROAS'],['Customer satisfaction','feedback','Ratings, review text and complaint status']].map(x=>`<div class="card"><div class="cardhead"><h3>${x[0]}</h3><span class="metric-icon">▤</span></div><p class="sub">${x[2]}</p><button class="btn" onclick="exportCSV('${x[1]}')">Download CSV →</button></div>`).join('')}</div>`}
+function go(page){current=page;document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render();window.scrollTo(0,0)}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
+$('#globalSearch').addEventListener('input',()=>{if(configs[current])render()});
+function openForm(key,record){activeConfig=key;editIndex=record?db[key].findIndex(x=>x.id===record.id):-1;let c=configs[key];$('#modalTitle').textContent=(record?'Edit ':'Add ')+c.title.replace(/s$/,'');$('#formgrid').innerHTML=c.fields.map(f=>{let val=record?.[f[0]]??'';if(f[0]==='id'&&!record)val=key.slice(0,3).toUpperCase()+'-'+Math.floor(1000+Math.random()*8999);let type=f[2]||'text';let input=type==='select'?`<select name="${f[0]}">${f[3].split(',').map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${f[0]}">${val}</textarea>`:`<input name="${f[0]}" type="${type}" value="${val}" ${f[0]==='id'?'readonly':''} required>`;return `<div class="formfield ${type==='textarea'?'full':''}"><label>${f[1]}</label>${input}</div>`}).join('');$('#modalback').classList.add('show')}
+function editRecord(k,id){let r=db[k].find(x=>x.id===id);openForm(k,r)}
+async function deleteRecord(k,id){if(!confirm('Delete '+id+'? This cannot be undone.'))return;let previous=db[k];db[k]=db[k].filter(x=>x.id!==id);try{await persist()}catch(e){db[k]=previous;toast('Could not save the record change. Check the workspace server.');return}render();toast('Record deleted')}
+$('#cancelModal').onclick=()=>$('#modalback').classList.remove('show');
+function exportCSV(k){let rows=db[k],headers=configs[k].fields.map(f=>f[0]);let csv=[headers.join(','),...rows.map(r=>headers.map(h=>'"'+String(r[h]??'').replaceAll('"','""')+'"').join(','))].join('\n');download(csv,k+'-data.csv','text/csv');toast('CSV export prepared')}
+function exportAll(){Object.keys(configs).forEach(k=>exportCSV(k));toast('Preparing module exports')}
+function download(data,name,type){let blob=new Blob([data],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+function teamPage(){
+ let canManage=['Admin','Manager','HR'].includes(currentUser.role);
+ let activeCount=teamUsers.filter(u=>u.status==='Active').length;
+ return `<div class="welcome"><div><h1>Team & access</h1><div class="sub">${teamUsers.length} workspace accounts · ${activeCount} active</div></div>${canManage?'<button class="btn primary" onclick="openTeamForm()">＋ Add person</button>':''}</div>
+ <div class="grid metrics">${metric('Team members',teamUsers.length,'♙','Total accounts')}${metric('Active users',activeCount,'✓','Can sign in')}${metric('Managers / HR',teamUsers.filter(u=>['Manager','HR','Admin'].includes(u.role)).length,'♙','Management roles')}${metric('Restricted viewers',teamUsers.filter(u=>u.role==='Viewer').length,'◉','Read-only access')}</div>
+ <div class="tablewrap"><table class="data"><thead><tr><th>Person</th><th>Contact</th><th>Role</th><th>Department</th><th>Permissions</th><th>Status</th><th>Last login</th><th>Actions</th></tr></thead><tbody>${teamUsers.map(u=>`<tr><td><b>${u.name||'-'}</b><br><small class="muted">${u.jobTitle||'No job title'} · ${u.id}</small></td><td>${u.email}<br><small class="muted">${u.phone||'No phone'}</small></td><td><span class="pill role-${u.role.toLowerCase()}">${u.role}</span></td><td>${u.department||'-'}<br><small class="muted">${u.manager||'No manager'}</small></td><td><div class="permissions">${(u.permissions||roleAccess[u.role]||[]).slice(0,4).map(p=>`<span class="permission-chip">${p}</span>`).join('')}</div></td><td><span class="pill ${u.status==='Active'?'':u.status==='Invited'?'warn':'bad'}">${u.status||'Active'}${u.expires?' · '+u.expires:''}</span></td><td>${u.lastLogin?u.lastLogin.replace('T',' ').slice(0,16):'Never'}</td><td class="rowactions">${canManage?`<button onclick="openTeamForm('${u.id}')">Edit</button>${u.id==='USR-001'?'':`<button class="danger" onclick="deleteTeamUser('${u.id}')">Remove</button>`}`:'View only'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card" style="margin-top:16px"><div class="cardhead"><h3>Recent access activity</h3><button class="btn" onclick="exportAudit()">⇩ Export activity</button></div><div class="list">${auditLogs.length?auditLogs.slice(-10).reverse().map(a=>`<div class="listrow"><div><b>${a.action}</b><div class="muted">${a.user||'-'} · ${a.by||'-'}</div></div><small class="muted">${a.time||''}</small></div>`).join(''):'<div class="empty">No account activity yet.</div>'}</div></div>`;
+}
+function openTeamForm(id){
+ if(!['Admin','Manager','HR'].includes(currentUser.role))return;
+ let u=id?teamUsers.find(x=>x.id===id):null;
+ activeConfig='team';editIndex=u?teamUsers.findIndex(x=>x.id===id):-1;
+ $('#modalTitle').textContent=u?'Edit account':'Add person';
+ let selectedPermissions=u?.permissions||roleAccess[u?.role||'Employee']||[];
+ $('#formgrid').innerHTML=`
+ <div class="formfield"><label>Full name</label><input name="name" value="${u?.name||''}" required></div>
+ <div class="formfield"><label>Email address</label><input name="email" type="email" value="${u?.email||''}" required></div>
+ <div class="formfield"><label>Login password</label><input name="password" type="password" minlength="12" ${u?'placeholder="Leave blank to keep current password"':'required'}></div>
+ <div class="formfield"><label>Role</label><select name="role">${['Admin','Manager','HR','Staff','Employee','Viewer'].map(r=>`<option ${u?.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
+ <div class="formfield"><label>Job title</label><input name="jobTitle" value="${u?.jobTitle||''}" placeholder="e.g. Project Manager"></div>
+ <div class="formfield"><label>Department</label><select name="department">${['Administration','Management','Human Resources','Sales','Marketing','Design','Development','Finance','Operations','Support'].map(v=>`<option ${u?.department===v?'selected':''}>${v}</option>`).join('')}</select></div>
+ <div class="formfield"><label>Direct manager</label><input name="manager" value="${u?.manager||''}" placeholder="Manager name"></div>
+ <div class="formfield"><label>Phone number</label><input name="phone" value="${u?.phone||''}" placeholder="+44 ..."></div>
+ <div class="formfield"><label>Account status</label><select name="status">${['Active','Invited','Inactive'].map(s=>`<option ${u?.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
+ <div class="formfield"><label>Access expires</label><input name="expires" type="date" value="${u?.expires||''}"></div>
+ <div class="formfield full"><label>Custom workspace permissions</label><div class="permissions">${[['overview','Overview'],['ecommerce','E-commerce'],['agency','Agency'],['orders','Orders'],['products','Products'],['customers','Customers'],['suppliers','Suppliers'],['campaigns','Marketing'],['clients','Clients'],['projects','Projects'],['tasks','Tasks'],['employees','Employees'],['invoices','Invoices'],['feedback','Feedback'],['finance','Finance'],['reports','Reports'],['team','Team & Access']].map(p=>`<label class="permission-chip" style="padding:8px 10px"><input type="checkbox" name="permissions" value="${p[0]}" ${(selectedPermissions.includes(p[0])||selectedPermissions.includes('All pages'))?'checked':''}> ${p[1]}</label>`).join('')}</div><small class="muted">Check only the areas this person should access.</small></div>`;
+ $('#modalback').classList.add('show');
+}
+async function deleteTeamUser(id){
+ if(!confirm('Remove this person from the workspace?'))return;
+ let previousUsers=teamUsers;
+ let previousAuditLogs=auditLogs.slice();
+ let removed=teamUsers.find(u=>u.id===id);
+ teamUsers=teamUsers.filter(u=>u.id!==id);
+ auditLogs.push({time:new Date().toISOString(),user:removed?.name||id,action:'Account removed',by:currentUser.name});
+ try{await persist()}catch(e){teamUsers=previousUsers;auditLogs=previousAuditLogs;toast('Could not save the account change. Check the workspace server.');return}
+ render();toast('Account removed');
+}
+function exportAudit(){
+ let csv='Time,Action,Account,Changed by\n'+auditLogs.map(a=>`"${a.time||''}","${a.action||''}","${a.user||''}","${a.by||''}"`).join('\n');
+ download(csv,'team-access-audit.csv','text/csv');
+ toast('Access activity exported');
+}
+function applyAccess(){
+ let allowed=currentUser.permissions?.includes('All pages')?roleAccess.Admin:(currentUser.permissions?.length?currentUser.permissions:(roleAccess[currentUser.role]||[]));
+ document.querySelectorAll('#nav button[data-page]').forEach(b=>{
+  b.style.display=allowed.includes(b.dataset.page)?'flex':'none';
+ });
+ let initials=currentUser.name.split(' ').map(x=>x[0]).slice(0,2).join('').toUpperCase();
+ $('#profileButton').textContent=initials;
+ $('#profileMenu').innerHTML=`<div class="profile-head"><strong>${currentUser.name}</strong><small class="muted">${currentUser.role} · ${currentUser.email}</small></div><button onclick="go('team')">Team & access</button><button onclick="signOut()">Sign out</button>`;
+}
+function showLoginMessage(message){let el=$('#loginMessage');el.textContent=message;el.hidden=!message}
+if(location.hostname.toLowerCase().endsWith('.github.io')){
+ $('#loginForm').hidden=true;
+ let notice=$('#loginUnavailable');
+ notice.textContent='This GitHub Pages preview cannot authenticate accounts or save shared data. Do not enter your password here; use the Python-hosted workspace instead.';
+ notice.hidden=false;
+}
+async function signOut(){try{let response=await fetch('/api/logout',{method:'POST'});if(!response.ok)throw new Error(`Sign-out failed (${response.status})`)}catch(error){showLoginMessage('Could not securely sign out. Check your connection and try again.');return}document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#profileMenu').classList.remove('show');$('#loginback').classList.add('show');$('#loginEmail').value='';$('#loginPassword').value='';$('#loginPassword').type='password';$('#togglePassword').textContent='Show';$('#togglePassword').setAttribute('aria-label','Show password');$('#togglePassword').setAttribute('aria-pressed','false');showLoginMessage('')}
+$('#loginEmail').addEventListener('input',()=>showLoginMessage(''));
+$('#loginPassword').addEventListener('input',()=>showLoginMessage(''));
+$('#togglePassword').onclick=()=>{
+ let password=$('#loginPassword'),show=password.type==='password';
+ password.type=show?'text':'password';
+ $('#togglePassword').textContent=show?'Hide':'Show';
+ $('#togglePassword').setAttribute('aria-label',show?'Hide password':'Show password');
+ $('#togglePassword').setAttribute('aria-pressed',String(show));
+};
+$('#profileButton').onclick=()=>$('#profileMenu').classList.toggle('show');
+document.addEventListener('click',e=>{if(!e.target.closest('.profile-wrap'))$('#profileMenu').classList.remove('show')});
+$('#loginForm').onsubmit=async e=>{
+ e.preventDefault();
+ showLoginMessage('');
+ let email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value;
+ let u=null;
+ let submit=$('#loginSubmit'),submitLabel=$('.login-submit-label');
+ submit.disabled=true;submitLabel.textContent='Checking account…';
+ try{
+  let response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  let data=await response.json().catch(()=>null);
+  if(!response.ok){
+   showLoginMessage(response.status===503
+    ? 'No workspace administrator is configured. Contact your hosting administrator.'
+    : response.status===429
+     ? 'Too many sign-in attempts. Wait a little while, then retry.'
+     : response.status===401
+    ? 'Sign-in failed. Check your details or contact your workspace administrator.'
+    : 'Sign-in is temporarily unavailable. Retry shortly or contact your workspace administrator.');
+   return;
+  }
+  u=data;
+ }catch(e){
+  showLoginMessage('Can’t reach sign-in right now. Check your connection and retry; if it continues, contact your workspace administrator.');
+  return;
+ }finally{
+  submit.disabled=false;submitLabel.textContent='Enter workspace';
+ }
+ if(!u||!u.id){showLoginMessage('The sign-in service returned an unexpected response. Please try again or contact your workspace administrator.');return}
+ currentUser=u;await loadSharedState();document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');$('#loginPassword').value='';applyAccess();
+ let allowed=u.permissions?.includes('All pages')?roleAccess.Admin:(u.permissions?.length?u.permissions:(roleAccess[u.role]||[]));
+ if(!allowed.includes(current))go(allowed[0]||'overview');
+ else render();
+ toast('Signed in as '+u.name);
+};
+function render(){
+ if(!currentUser.id){$('#crumb').textContent='Sign in';$('#content').innerHTML='';return}
+ applyAccess();
+ let el=$('#content');
+ let allowed=currentUser.permissions?.includes('All pages')?roleAccess.Admin:(currentUser.permissions?.length?currentUser.permissions:(roleAccess[currentUser.role]||[]));
+ if(!allowed.includes(current)&&current!==null)go(allowed[0]||'overview');
+ $('#crumb').textContent=labels[current]||current;
+ if(current==='overview')el.innerHTML=overview();
+ else if(current==='ecommerce'||current==='agency')el.innerHTML=workspace(current);
+ else if(current==='team')el.innerHTML=teamPage();
+ else if(configs[current])el.innerHTML=current==='feedback'?feedback():tablePage(current);
+ else if(current==='finance')el.innerHTML=finance();
+ else if(current==='reports')el.innerHTML=reports();
+ el.querySelector('#tableSearch')?.addEventListener('input',e=>{$('#globalSearch').value=e.target.value;render()});
+ el.querySelector('#statusFilter')?.addEventListener('change',e=>{let val=e.target.value;el.querySelectorAll('tbody tr').forEach(tr=>tr.style.display=!val||tr.innerText.includes(val)?'':'none')});
+}
+$('#recordForm').onsubmit=async e=>{
+ e.preventDefault();
+ if(activeConfig==='team'){
+  let form=new FormData(e.target);
+  let obj=Object.fromEntries(form.entries());
+  obj.permissions=form.getAll('permissions');
+  if(!obj.permissions.length)obj.permissions=roleAccess[obj.role]||[];
+  obj.email=obj.email.trim().toLowerCase();
+  let duplicate=teamUsers.find(u=>(editIndex<0||u.id!==teamUsers[editIndex]?.id)&&u.email.toLowerCase()===obj.email);
+  if(duplicate){toast('This email is already used by '+duplicate.name);return}
+  if(editIndex<0&&!obj.password){toast('Enter a password for the new account.');return}
+  if(obj.role==='Admin')obj.permissions=['All pages'];
+  let previousUsers=teamUsers.map(user=>({...user}));
+  let previousAuditLogs=auditLogs.slice();
+  let previousUserId=currentUser.id;
+  if(editIndex>=0){
+   auditLogs.push({time:new Date().toISOString(),user:obj.name,action:'Account updated',by:currentUser.name});
+  }else{
+   auditLogs.push({time:new Date().toISOString(),user:obj.name,action:'Account created',by:currentUser.name});
+  }
+  if(editIndex>=0){
+   teamUsers[editIndex]={...teamUsers[editIndex],...obj};
+   if(teamUsers[editIndex].id===currentUser.id)currentUser=teamUsers[editIndex];
+  }else{
+   let nextId=Math.max(0,...teamUsers.map(user=>Number(String(user.id).replace('USR-',''))||0))+1;
+   teamUsers.unshift({id:'USR-'+String(nextId).padStart(3,'0'),...obj});
+  }
+  try{await persist()}catch(error){
+   teamUsers=previousUsers;
+   auditLogs=previousAuditLogs;
+   currentUser=teamUsers.find(user=>user.id===previousUserId)||teamUsers[0];
+   toast('Could not save the account. Check the workspace server and try again.');
+   return;
+  }
+  $('#modalback').classList.remove('show');render();toast(editIndex>=0?'Account updated':'Person added');return;
+ }
+ let obj=Object.fromEntries(new FormData(e.target).entries());
+ configs[activeConfig].fields.forEach(f=>{if(f[2]==='number')obj[f[0]]=Number(obj[f[0]]||0)});
+ let previousRows=db[activeConfig];
+ db[activeConfig]=editIndex>=0
+  ? previousRows.map((row,index)=>index===editIndex?{...row,...obj}:row)
+  : [obj,...previousRows];
+ try{await persist()}catch(error){db[activeConfig]=previousRows;toast('Could not save the record. Check the workspace server and try again.');return}
+ $('#modalback').classList.remove('show');render();toast(editIndex>=0?'Record updated':'New record added');
+};
+fetch('/api/session').then(async response=>{
+ if(!response.ok)throw new Error('No active session');
+ currentUser=await response.json();
+ document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');
+ await loadSharedState();
+}).catch(()=>{
+ document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#loginback').classList.add('show');
+}).finally(()=>render());
+</script></body></html>

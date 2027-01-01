@@ -1,0 +1,475 @@
+#loginback.loginback { display: none; }
+
+html.login-active,
+body.login-active {
+  overflow: hidden;
+}
+
+body.login-active .app {
+  visibility: hidden;
+}
+
+body.login-active #loginback.loginback {
+  display: flex;
+}
+
+#loginback.loginback {
+  overflow: hidden;
+  padding: clamp(12px, 1.8vw, 24px);
+  background: #070b18;
+  isolation: isolate;
+}
+
+#loginback.loginback::before,
+#loginback.loginback::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+#loginback.loginback::before {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse at 12% 18%, #8a45ff55, transparent 34%),
+    radial-gradient(ellipse at 82% 82%, #00c6ff3d, transparent 38%),
+    radial-gradient(ellipse at 52% 45%, #132244 0%, #070b18 70%);
+  animation: login-atmosphere 18s ease-in-out infinite alternate;
+}
+
+#loginback.loginback::after {
+  z-index: -1;
+  opacity: .2;
+  background-image:
+    linear-gradient(#9bb4ff15 1px, transparent 1px),
+    linear-gradient(90deg, #9bb4ff15 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(115deg, #000 0%, transparent 72%);
+}
+
+#loginback .loginbox.login-shell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(350px, .92fr);
+  width: min(1080px, 100%);
+  max-height: calc(100vh - 52px);
+  min-height: min(620px, calc(100vh - 52px));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #ffffff24;
+  border-radius: 30px;
+  background: #101629;
+  box-shadow: 0 40px 120px #0009, 0 0 80px #4878ff20;
+  animation: login-arrive .7s cubic-bezier(.2,.8,.2,1) both;
+}
+
+#loginback .login-visual {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 5vw, 54px);
+  overflow: hidden;
+  color: #f6f7ff;
+  background:
+    radial-gradient(ellipse at 83% 70%, #673cff55, transparent 44%),
+    linear-gradient(145deg, #101a36 2%, #101329 60%, #17102f 100%);
+}
+
+#loginback .login-visual::before {
+  position: absolute;
+  top: 22%;
+  right: -22%;
+  width: 70%;
+  aspect-ratio: 1;
+  border: 1px solid #91aaff22;
+  border-radius: 50%;
+  box-shadow: 0 0 0 36px #91aaff0a, 0 0 0 74px #91aaff08, 0 0 80px #785dff22;
+  content: "";
+}
+
+#loginback .login-visual::after {
+  position: absolute;
+  right: 8%;
+  bottom: 16%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a7f4ff;
+  box-shadow: 0 0 16px 5px #5de4ff99, -170px -125px 0 -2px #c8a5ff, -170px -125px 14px #a579ff;
+  content: "";
+  animation: login-spark 3s ease-in-out infinite alternate;
+}
+
+#loginback .login-brandline,
+#loginback .login-panel,
+#loginback .login-visual-copy,
+#loginback .login-visual-foot {
+  position: relative;
+  z-index: 1;
+}
+
+#loginback .login-brandline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+#loginback .loginbrand {
+  gap: 11px;
+  margin: 0;
+  color: white;
+  font-size: 18px;
+  letter-spacing: -.5px;
+}
+
+#loginback .loginbrand .brandmark {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #ffffff27;
+  background: linear-gradient(140deg, #5b7cff, #a250ff 55%, #29d5de);
+  box-shadow: 0 8px 28px #674dff55;
+}
+
+#loginback .loginbrand .brandmark svg {
+  width: 29px;
+  height: 29px;
+}
+
+#loginback .login-edition {
+  color: #b8c4eb;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+#loginback .login-visual-copy {
+  max-width: 440px;
+  margin-top: 35px;
+}
+
+#loginback .login-kicker {
+  margin: 0 0 17px;
+  color: #85eaff;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 2.2px;
+}
+
+#loginback .login-visual-copy h1 {
+  margin: 0;
+  font-size: clamp(38px, 5.2vw, 66px);
+  font-weight: 780;
+  letter-spacing: -3.5px;
+  line-height: .99;
+}
+
+#loginback .login-visual-copy h1 span {
+  color: transparent;
+  background: linear-gradient(100deg, #7ce8ff 5%, #a790ff 52%, #ff8cdb 100%);
+  background-clip: text;
+}
+
+#loginback .login-visual-copy > p:last-child {
+  max-width: 340px;
+  margin: 22px 0 0;
+  color: #b4bfdc;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+#loginback .login-orbit {
+  position: absolute;
+  right: 8%;
+  bottom: 15%;
+  display: grid;
+  width: clamp(155px, 21vw, 245px);
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #b4a8ff30;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8064ff24, #6bd8ff08 52%, transparent 70%);
+  animation: login-orbit 24s linear infinite;
+}
+
+#loginback .login-orbit::before,
+#loginback .login-orbit::after {
+  position: absolute;
+  inset: 13%;
+  border: 1px solid #7beeff42;
+  border-radius: 50%;
+  content: "";
+  transform: rotateX(67deg) rotate(32deg);
+}
+
+#loginback .login-orbit::after {
+  inset: 4%;
+  border-color: #bb9aff42;
+  transform: rotateX(67deg) rotate(-38deg);
+}
+
+#loginback .orbit-core {
+  display: grid;
+  width: 38%;
+  aspect-ratio: 1;
+  place-items: center;
+  border: 1px solid #ffffff5c;
+  border-radius: 28%;
+  background: linear-gradient(145deg, #8a73ff, #377cf8 55%, #25c5d2);
+  box-shadow: 0 0 42px #735bff82, inset 0 1px #ffffff80;
+  color: white;
+  font-size: clamp(23px, 3vw, 36px);
+  font-weight: 850;
+  letter-spacing: -2px;
+  transform: rotate(-12deg);
+}
+
+#loginback .login-visual-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #8692b2;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+#loginback .login-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(28px, 4vw, 46px);
+  background:
+    radial-gradient(ellipse at 100% 0%, #b9c6ff19, transparent 38%),
+    linear-gradient(155deg, #fff 0%, #f5f7ff 100%);
+}
+
+#loginback .login-panel .login-kicker {
+  margin-bottom: 13px;
+  color: #6473a6;
+}
+
+#loginback .login-panel h2 {
+  margin: 0;
+  color: #121a31;
+  font-size: clamp(32px, 4vw, 43px);
+  font-weight: 780;
+  letter-spacing: -2px;
+}
+
+#loginback .login-panel h2 span {
+  color: #6b5dff;
+}
+
+#loginback .login-panel-copy {
+  margin: 11px 0 0;
+  color: #75809a;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+#loginback .login-fields {
+  gap: 15px;
+  margin: 23px 0 12px;
+}
+
+#loginback .login-field label {
+  display: block;
+  margin: 0 0 7px 2px;
+  color: #49536b;
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: 1.1px;
+  text-transform: uppercase;
+}
+
+#loginback .login-input-wrap {
+  position: relative;
+}
+
+#loginback .login-input-wrap input {
+  height: 50px;
+  padding: 0 14px;
+  border: 1px solid #dce2ef;
+  border-radius: 11px;
+  outline: none;
+  background: #ffffffc9;
+  color: #17213b;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+
+#loginback .login-input-wrap input::placeholder {
+  color: #a0a9bb;
+}
+
+#loginback .login-input-wrap input:focus {
+  border-color: #7780ff;
+  background: white;
+  box-shadow: 0 0 0 4px #7675ff1c;
+}
+
+#loginback .password-wrap input {
+  padding-right: 72px;
+}
+
+#loginback .password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  padding: 7px 9px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #626e8a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+#loginback .password-toggle:hover,
+#loginback .password-toggle:focus-visible {
+  background: #eef0ff;
+  color: #5049d5;
+  outline: none;
+}
+
+#loginback .login-message {
+  margin: 0 0 14px;
+  padding: 11px 13px;
+  border: 1px solid #ffd1d4;
+  border-radius: 10px;
+  background: #fff2f3;
+  color: #9d2637;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+#loginback .login-message[hidden] {
+  display: none;
+}
+
+#loginback .login-submit {
+  display: flex;
+  min-height: 51px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(105deg, #4e69ed, #7654ed 58%, #a14edb);
+  box-shadow: 0 12px 24px #695ce83d;
+  color: white;
+  font-size: 13px;
+  transition: transform .2s, box-shadow .2s, opacity .2s;
+}
+
+#loginback .login-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px #695ce855;
+}
+
+#loginback .login-submit:disabled {
+  cursor: wait;
+  opacity: .75;
+  transform: none;
+}
+
+#loginback .login-submit-arrow {
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+#loginback .login-help {
+  margin: 18px 0 0;
+  color: #8790a6;
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+#loginback .login-help strong {
+  color: #56617b;
+}
+
+@keyframes login-arrive {
+  from { opacity: 0; transform: translateY(16px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes login-atmosphere {
+  from { filter: hue-rotate(0deg); transform: scale(1); }
+  to { filter: hue-rotate(22deg); transform: scale(1.08); }
+}
+
+@keyframes login-orbit {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes login-spark {
+  to { opacity: .55; transform: scale(.7); }
+}
+
+@media (max-width: 760px) {
+  #loginback.loginback { align-items: flex-start; overflow-x: hidden; overflow-y: auto; }
+  #loginback .loginbox.login-shell {
+    grid-template-columns: 1fr;
+    width: min(500px, 100%);
+    max-height: none;
+    min-height: 0;
+    margin: auto;
+  }
+  #loginback .login-visual {
+    min-height: 245px;
+    padding: 25px 28px;
+  }
+  #loginback .login-visual-copy { margin-top: 36px; }
+  #loginback .login-visual-copy h1 { font-size: 38px; letter-spacing: -2px; }
+  #loginback .login-visual-copy > p:last-child { max-width: 260px; margin-top: 11px; font-size: 12px; }
+  #loginback .login-orbit { right: 7%; bottom: 14%; width: 135px; }
+  #loginback .login-visual-foot { margin-top: 35px; }
+  #loginback .login-panel { padding: 32px 28px; }
+}
+
+@media (max-width: 400px) {
+  #loginback .login-edition { font-size: 8px; letter-spacing: .8px; }
+  #loginback .login-visual { min-height: 220px; }
+  #loginback .login-orbit { width: 105px; right: 5%; }
+  #loginback .login-visual-copy h1 { font-size: 34px; }
+  #loginback .login-panel { padding: 28px 22px; }
+}
+
+@media (max-height: 620px) and (min-width: 761px) {
+  #loginback.loginback { align-items: flex-start; }
+  #loginback .loginbox.login-shell {
+    grid-template-columns: 1fr;
+    width: min(460px, 100%);
+    max-height: none;
+    min-height: 0;
+    overflow: visible;
+    margin: auto;
+  }
+  #loginback .login-visual { display: none; }
+  #loginback .login-panel { padding: 24px 34px; }
+  #loginback .login-panel h2 { font-size: 34px; }
+  #loginback .login-panel-copy { margin-top: 7px; }
+  #loginback .login-fields { gap: 10px; margin: 15px 0 9px; }
+  #loginback .login-input-wrap input { height: 42px; }
+  #loginback .login-message { padding: 8px 10px; font-size: 11px; line-height: 1.4; }
+  #loginback .login-submit { min-height: 46px; }
+  #loginback .login-help { margin-top: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #loginback *, #loginback::before, #loginback::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
