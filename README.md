@@ -1,47 +1,36 @@
 # DigiSolvo
 
-DigiSolvo is a small Python-served business workspace. The browser app uses the
-same-origin API for login and shared workspace data; hosting only the static
-files (for example, GitHub Pages) will not provide those features.
+DigiSolvo is a static dashboard hosted on GitHub Pages. Supabase provides
+password authentication and shared database storage; no password or Supabase
+service-role key is stored in the website.
 
-## Run locally
+## One-time Supabase setup
 
-Run `python server.py` and open <http://localhost:8080>. No demo credentials,
-records, or accounts are included.
+1. Create a Supabase project. In **SQL Editor**, run `supabase-setup.sql`.
+2. In **Authentication > Users**, create the first user and confirm its email.
+   In SQL Editor, add its admin profile, replacing the example email:
 
-On a new installation, set `DIGISOLVO_ADMIN_EMAIL` and
-`DIGISOLVO_ADMIN_PASSWORD` before the first launch to create the initial
-administrator. Optionally set `DIGISOLVO_ADMIN_NAME`. The password must be at
-least 12 characters.
+   ```sql
+   insert into public.workspace_members (user_id, name, email, role, permissions)
+   select id, 'Workspace Admin', email, 'Admin', '["All pages"]'::jsonb
+   from auth.users
+   where email = 'your-admin-email@example.com'
+   on conflict (user_id) do update
+   set name = excluded.name, email = excluded.email,
+       role = excluded.role, permissions = excluded.permissions;
+   ```
 
-Example:
+3. In Supabase **Project Settings > API**, copy the project URL and anon or
+   publishable key into `supabase-config.js`. These values are public; never
+   put a service-role key in this file.
+4. Set the Supabase Auth site URL to
+   `https://mz-612.github.io/Dashboard/`. Disable public sign-ups; create users
+   in Supabase Authentication and assign each one a row in
+   `workspace_members`.
+5. Commit the config file to `main`. GitHub Pages publishes the login-enabled
+   app at <https://mz-612.github.io/Dashboard/>.
 
-```bash
-DIGISOLVO_ADMIN_NAME="Primary Administrator" \
-DIGISOLVO_ADMIN_EMAIL="admin@example.com" \
-DIGISOLVO_ADMIN_PASSWORD="replace-with-a-strong-password" \
-python server.py
-```
-
-## Hosting
-
-### Deploy to Render
-
-1. In Render, choose **New > Blueprint** and connect this repository's `main`
-   branch. Render reads `render.yaml` to configure the Python web service and
-   its persistent disk.
-2. When prompted, set `DIGISOLVO_ADMIN_EMAIL` and a new, unique
-   `DIGISOLVO_ADMIN_PASSWORD` (at least 12 characters). Enter secrets only in
-   Render's dashboard; never commit them to this repository.
-3. Deploy the Blueprint. The service URL shown by Render is the login-enabled
-   website. The health check at `/healthz` confirms the server is running.
-
-The Blueprint mounts persistent storage at `/var/data` so accounts and
-workspace data survive service restarts and deploys. The initial admin
-environment variables are only used when that disk has no state file. Later
-account changes should be made from the signed-in workspace. Back up the
-persistent data privately and review Render's current pricing and access
-settings before deploying.
-
-GitHub Pages can publish the static files but cannot run the login API or save
-shared workspace data. Use the Render service URL for the complete app.
+The SQL setup applies row-level security, returns only data allowed by each
+member's role and permissions, and prevents Viewer accounts from writing.
+Team accounts and roles are managed in Supabase, not in the dashboard. Do not
+commit passwords, user data, or a service-role key.

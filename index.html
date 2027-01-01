@@ -67,8 +67,11 @@
   </section>
  </div>
 </div>
-<script>
+<script src="supabase-config.js"></script><script>
 const $=s=>document.querySelector(s), money=n=>'£'+Number(n||0).toLocaleString('en-GB',{maximumFractionDigits:0}), today=new Date().toISOString().slice(0,10);
+const SUPABASE_URL=(window.DIGISOLVO_SUPABASE_URL||'').replace(/\/+$/,''),SUPABASE_ANON_KEY=window.DIGISOLVO_SUPABASE_ANON_KEY||'',SESSION_KEY='digisolvo_supabase_session';
+let authSession=null;
+let refreshPromise=null;
 const db={
 products:[],
 customers:[],
@@ -108,24 +111,69 @@ const roleAccess={
  Employee:['orders','customers','projects','tasks','feedback'],
  Viewer:[,'projects','tasks']
 };
+function supabaseConfigured(){return /^https:\/\/[^/]+$/.test(SUPABASE_URL)&&Boolean(SUPABASE_ANON_KEY)}
+function saveAuthSession(session){
+ authSession={...session,expires_at:session.expires_at||(Math.floor(Date.now()/1000)+Number(session.expires_in||3600))};
+ sessionStorage.setItem(SESSION_KEY,JSON.stringify(authSession));
+}
+function clearAuthSession(){authSession=null;sessionStorage.removeItem(SESSION_KEY)}
+async function responseError(response){
+ let result=null;
+ try{result=await response.json()}catch(error){}
+ return result?.msg||result?.message||result?.error_description||result?.error||`Request failed (${response.status})`;
+}
+async function refreshAuthSession(){
+ if(refreshPromise)return refreshPromise;
+ if(!authSession?.refresh_token)throw new Error('Your sign-in expired. Please sign in again.');
+ refreshPromise=(async()=>{
+  let response;
+  try{
+   response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`,{
+    method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
+    body:JSON.stringify({refresh_token:authSession.refresh_token})
+   });
+  }catch(error){throw new Error('Could not reach the sign-in service. Check your connection and try again.')}
+  if(!response.ok){clearAuthSession();throw new Error('Your sign-in expired. Please sign in again.')}
+  let refreshed=await response.json();
+  saveAuthSession({...refreshed,user:refreshed.user||authSession.user});
+ })();
+ try{await refreshPromise}finally{refreshPromise=null}
+}
+async function supabaseFetch(path,options={}){
+ if(!authSession)throw new Error('Please sign in again.');
+ if(Number(authSession.expires_at)*1000<Date.now()+30000)await refreshAuthSession();
+ const send=()=>{
+  let headers=new Headers(options.headers||{});
+  headers.set('apikey',SUPABASE_ANON_KEY);
+  headers.set('Authorization',`Bearer ${authSession.access_token}`);
+  return fetch(`${SUPABASE_URL}${path}`,{...options,headers});
+ };
+ let response=await send();
+ if(response.status===401){await refreshAuthSession();response=await send()}
+ return response;
+}
 async function persist(){
- let response=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({db,teamUsers,auditLogs})});
- let result=await response.json().catch(()=>({}));
- if(!response.ok)throw new Error(result.error||`Save failed (${response.status})`);
- teamUsers.forEach(user=>delete user.password);
+ let response=await supabaseFetch('/rest/v1/rpc/save_workspace_data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({workspace_payload:{db,auditLogs}})});
+ if(!response.ok)throw new Error(await responseError(response));
 }
 async function loadSharedState(){
- try{
-  let response=await fetch('/api/state');
-  if(!response.ok)throw new Error(`State request failed (${response.status})`);
-  let state=await response.json();
-  if(state.db)Object.keys(db).forEach(k=>{if(Array.isArray(state.db[k]))db[k]=state.db[k]});
-  if(Array.isArray(state.auditLogs))auditLogs=state.auditLogs;
-  if(Array.isArray(state.teamUsers)&&state.teamUsers.length){
-   teamUsers=state.teamUsers;
-  }
-  return true;
- }catch(e){toast('Could not connect to the workspace server. Changes and sign-in may not work.');return false}
+ let memberResponse=await supabaseFetch('/rest/v1/workspace_members?select=user_id,name,email,role,status,permissions,job_title,department,manager,phone,expires&order=name.asc');
+ if(!memberResponse.ok)throw new Error(await responseError(memberResponse));
+ let members=await memberResponse.json();
+ teamUsers=members.map(member=>({
+  id:member.user_id,name:member.name,email:member.email,role:member.role,status:member.status,
+  permissions:Array.isArray(member.permissions)?member.permissions:[],jobTitle:member.job_title||'',
+  department:member.department||'',manager:member.manager||'',phone:member.phone||'',expires:member.expires||''
+ }));
+ currentUser=teamUsers.find(user=>user.id===authSession.user.id);
+ if(!currentUser||currentUser.status!=='Active'||(currentUser.expires&&currentUser.expires<today))throw new Error('This account does not have active workspace access.');
+ let response=await supabaseFetch('/rest/v1/workspace_state_visible?select=payload&id=eq.1');
+ if(!response.ok)throw new Error(await responseError(response));
+ let rows=await response.json(),state=rows[0]?.payload;
+ if(!state)throw new Error('Workspace data is not initialized. Run the setup SQL in the project.');
+ if(state.db)Object.keys(db).forEach(key=>{if(Array.isArray(state.db[key]))db[key]=state.db[key]});
+ if(Array.isArray(state.auditLogs))auditLogs=state.auditLogs;
+ return true;
 }
 function toast(msg){let t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2300)}
 function metric(label,value,icon,trend){return `<div class="card"><div class="metric-top">${label}<span class="metric-icon">${icon}</span></div><div class="metric-value">${value}</div><div class="trend">↗ ${trend}</div></div>`}
@@ -135,16 +183,21 @@ function overview(){let rev=db.orders.reduce((s,x)=>s+Number(x.total),0)+db.invo
 <div class="grid two"><div class="card"><div class="cardhead"><h3>Revenue & profit overview</h3><span class="muted">2026 · Year to date</span></div>${chart()}</div><div class="card"><div class="cardhead"><h3>Business performance</h3><span class="pill">Combined view</span></div><div class="list"><div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>E-commerce</strong><small>Product sales & orders</small></div></div><b>${money(db.orders.reduce((s,x)=>s+x.total,0))}</b></div><div class="progress"><span style="width:72%"></span></div><div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>Digital agency</strong><small>Client payments received</small></div></div><b>${money(db.invoices.reduce((s,x)=>s+x.paid,0))}</b></div><div class="progress"><span style="width:54%;background:var(--cyan)"></span></div><div class="notice">Executive snapshot combines e-commerce order value and agency invoice payments.</div></div></div>
 <div class="grid two"><div class="card"><div class="cardhead"><h3>Recent transactions</h3><button class="btn" onclick="go('orders')">View orders</button></div><div class="list">${db.orders.slice(-5).reverse().map(o=>`<div class="listrow"><div class="prod"><div class="thumb"></div><div><strong>${o.id} · ${o.customer}</strong><small>${o.product}</small></div></div><div style="text-align:right"><b>${money(o.total)}</b><br><span class="pill ${o.payment==='Pending'?'warn':''}">${o.payment}</span></div></div>`).join('')}</div></div><div class="card"><div class="cardhead"><h3>Agency project health</h3><button class="btn" onclick="go('projects')">All projects</button></div><div class="list">${db.projects.slice(0,5).map(p=>`<div><div class="listrow"><strong>${p.title}</strong><small>${p.progress}%</small></div><div class="progress" style="width:100%;margin-top:7px"><span style="width:${p.progress}%"></span></div></div>`).join('')}</div></div></div>`}
 function workspace(type){let isE=type==='ecommerce';let stats=isE?[['Gross sales',money(db.orders.reduce((s,x)=>s+x.total,0))],['Orders',db.orders.length],['Customers',db.customers.length],['Products',db.products.length]]:[['Client pipeline',money(db.clients.reduce((s,x)=>s+x.value,0))],['Active clients',db.clients.length],['Projects',db.projects.length],['Employees',db.employees.length]];return `<div class="welcome"><div><h1>${isE?'E-commerce':'Digital Agency'} workspace</h1><div class="sub">Dedicated ${isE?'commerce operations, stock and marketing':'client delivery, projects and team'} overview</div></div><div class="actions"><button class="btn primary" onclick="go('${isE?'orders':'projects'}')">Manage ${isE?'orders':'projects'} →</button></div></div><div class="grid metrics">${stats.map((x,i)=>metric(x[0],x[1],['◈','▣','♙','▤'][i],'Current period')).join('')}</div><div class="grid two"><div class="card"><div class="cardhead"><h3>${isE?'Sales performance':'Project delivery'}</h3><span class="muted">Monthly view</span></div>${chart()}</div><div class="card"><div class="cardhead"><h3>${isE?'Inventory alerts':'Upcoming deadlines'}</h3></div><div class="list">${(isE?db.products.filter(p=>p.stock<10):db.projects.filter(p=>p.progress<100)).slice(0,6).map(x=>`<div class="listrow"><div class="prod"><div class="thumb">${isE?'📦':'🗂'}</div><div><strong>${isE?x.name:x.title}</strong><small>${isE?x.stock+' units left':'Due '+x.deadline}</small></div></div><span class="pill warn">${isE?'Stock alert':x.status}</span></div>`).join('')}</div></div></div>`}
-function tablePage(key){let c=configs[key],rows=db[key],q=($('#globalSearch')?.value||'').toLowerCase();let filtered=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));return `<div class="welcome"><div><h1>${c.title}</h1><div class="sub">${filtered.length} records · Changes save in this browser</div></div><div class="actions"><button class="btn" onclick="exportCSV('${key}')">⇩ Export CSV</button><button class="btn primary" onclick="openForm('${key}')">＋ Add ${c.title.replace(/s$/,'').replace(' & Inventory','')}</button></div></div><div class="toolbar"><input class="field" id="tableSearch" placeholder="Search ${c.title.toLowerCase()}..." value="${q.replaceAll('"','&quot;')}"><select class="field" id="statusFilter"><option value="">All statuses</option>${[...new Set(rows.map(r=>r.status).filter(Boolean))].map(s=>`<option>${s}</option>`).join('')}</select><span class="muted">${filtered.length} results</span></div><div class="tablewrap"><table class="data"><thead><tr>${c.fields.map(f=>`<th>${f[1]}</th>`).join('')}<th>Actions</th></tr></thead><tbody>${filtered.map((r)=>`<tr>${c.fields.map(f=>`<td>${f[0]==='progress'?`<div style="display:flex;align-items:center;gap:8px"><div class="progress"><span style="width:${r[f[0]]}%"></span></div>${r[f[0]]}%</div>`:f[0]==='amount'||f[0]==='paid'||f[0]==='budget'||f[0]==='total'||f[0]==='selling'||f[0]==='cost'||f[0]==='spent'||f[0]==='salary'||f[0]==='value'?money(r[f[0]]):f[0]==='rating'?'★'.repeat(Number(r[f[0]]))+' ('+r[f[0]]+'/5)':f[0]==='status'?`<span class="pill ${['Pending','Unpaid','Open','Lost','Out of stock','Paused'].includes(r[f[0]])?'warn':''}">${r[f[0]]}</span>`:String(r[f[0]]??'')}</td>`).join('')}<td class="rowactions"><button onclick="editRecord('${key}','${r.id}')">Edit</button><button class="danger" onclick="deleteRecord('${key}','${r.id}')">Delete</button></td></tr>`).join('')}</tbody></table>${filtered.length?'':'<div class="empty">No matching records found.</div>'}</div>`}
+function tablePage(key){
+ let c=configs[key],rows=db[key],q=($('#globalSearch')?.value||'').toLowerCase(),readOnly=currentUser.role==='Viewer';
+ let filtered=rows.filter(r=>Object.values(r).join(' ').toLowerCase().includes(q));
+ let addButton=readOnly?'':`<button class="btn primary" onclick="openForm('${key}')">＋ Add ${c.title.replace(/s$/,'').replace(' & Inventory','')}</button>`;
+ return `<div class="welcome"><div><h1>${c.title}</h1><div class="sub">${filtered.length} records · Shared workspace data</div></div><div class="actions"><button class="btn" onclick="exportCSV('${key}')">⇩ Export CSV</button>${addButton}</div></div><div class="toolbar"><input class="field" id="tableSearch" placeholder="Search ${c.title.toLowerCase()}..." value="${q.replaceAll('"','&quot;')}"><select class="field" id="statusFilter"><option value="">All statuses</option>${[...new Set(rows.map(r=>r.status).filter(Boolean))].map(s=>`<option>${s}</option>`).join('')}</select><span class="muted">${filtered.length} results</span></div><div class="tablewrap"><table class="data"><thead><tr>${c.fields.map(f=>`<th>${f[1]}</th>`).join('')}${readOnly?'':'<th>Actions</th>'}</tr></thead><tbody>${filtered.map(r=>`<tr>${c.fields.map(f=>`<td>${f[0]==='progress'?`<div style="display:flex;align-items:center;gap:8px"><div class="progress"><span style="width:${r[f[0]]}%"></span></div>${r[f[0]]}%</div>`:f[0]==='amount'||f[0]==='paid'||f[0]==='budget'||f[0]==='total'||f[0]==='selling'||f[0]==='cost'||f[0]==='spent'||f[0]==='salary'||f[0]==='value'?money(r[f[0]]):f[0]==='rating'?'★'.repeat(Number(r[f[0]]))+' ('+r[f[0]]+'/5)':f[0]==='status'?`<span class="pill ${['Pending','Unpaid','Open','Lost','Out of stock','Paused'].includes(r[f[0]])?'warn':''}">${r[f[0]]}</span>`:String(r[f[0]]??'')}</td>`).join('')}${readOnly?'':`<td class="rowactions"><button onclick="editRecord('${key}','${r.id}')">Edit</button><button class="danger" onclick="deleteRecord('${key}','${r.id}')">Delete</button></td>`}</tr>`).join('')}</tbody></table>${filtered.length?'':'<div class="empty">No matching records found.</div>'}</div>`
+}
 function finance(){let income=db.orders.reduce((s,x)=>s+Number(x.total||0),0)+db.invoices.reduce((s,x)=>s+Number(x.paid||0),0), salaries=db.employees.reduce((s,x)=>s+Number(x.salary||0),0),ads=db.campaigns.reduce((s,x)=>s+Number(x.spend||0),0),supplier=0,expenses=salaries+ads+supplier;return `<div class="welcome"><div><h1>Financial management</h1><div class="sub">Combined management accounts</div></div><select class="select" id="businessFilter"><option>All businesses</option><option>E-commerce</option><option>Digital Agency</option></select></div><div class="grid metrics">${metric('Total income',money(income),'↗','This period')}${metric('Operating expenses',money(expenses),'↘','This period')}${metric('Gross profit',money(income-ads),'£','Before salaries')}${metric('Net profit',money(income-expenses),'◈','Current balance')}</div><div class="grid two"><div class="card"><div class="cardhead"><h3>Expense breakdown</h3></div>${[['Employee salaries',salaries],['Marketing spend',ads],['Supplier payments',supplier]].map(x=>`<div style="margin:18px 0"><div class="listrow"><b>${x[0]}</b><b>${money(x[1])}</b></div><div class="progress" style="width:100%;margin-top:7px"><span style="width:${expenses?Math.round(x[1]/expenses*100):0}%"></span></div></div>`).join('')}</div><div class="card"><div class="cardhead"><h3>Payment collection</h3></div><div class="list">${db.invoices.length?db.invoices.map(x=>`<div class="listrow"><div><b>${x.id}</b><div class="muted">${x.client}</div></div><div style="text-align:right"><b>${money(x.amount-x.paid)}</b><div class="muted">Outstanding</div></div></div>`).join(''):'<div class="empty">No invoices yet.</div>'}</div></div></div>`}
 function feedback(){let avg=db.feedback.length?(db.feedback.reduce((s,x)=>s+Number(x.rating),0)/db.feedback.length).toFixed(1):'0.0',positive=db.feedback.filter(x=>x.rating>=4).length,open=db.feedback.filter(x=>x.status!=='Resolved').length,positivePercent=db.feedback.length?Math.round(positive/db.feedback.length*100):0;return `<div class="welcome"><div><h1>Feedback & customer satisfaction</h1><div class="sub">Shared review and complaint monitoring across both businesses.</div></div><button class="btn primary" onclick="openForm('feedback')">＋ Add feedback</button></div><div class="grid metrics">${metric('Average rating',avg+'/5','★','Across all reviews')}${metric('Total reviews',db.feedback.length,'✎','All time')}${metric('Positive reviews',positive,'☺',positivePercent+'% of reviews')}${metric('Unresolved complaints',open,'⚑','Requires attention')}</div>${tablePage('feedback')}`}
 function reports(){return `<div class="welcome"><div><h1>Reports & analytics</h1><div class="sub">Generate and export operational data for team reviews.</div></div><button class="btn primary" onclick="exportAll()">⇩ Export all CSV</button></div><div class="grid three">${[['Sales performance','orders','Revenue, order count and payment status'],['Product performance','products','Pricing, stock and product catalogue'],['Customer acquisition','customers','Customer base and lifetime spend'],['Inventory performance','products','Stock levels and low-stock alerts'],['Project profitability','projects','Project budget, paid and remaining'],['Client acquisition','clients','Lead pipeline and estimated value'],['Employee performance','employees','Team workload and performance'],['Marketing performance','campaigns','Spend, clicks, conversions and ROAS'],['Customer satisfaction','feedback','Ratings, review text and complaint status']].map(x=>`<div class="card"><div class="cardhead"><h3>${x[0]}</h3><span class="metric-icon">▤</span></div><p class="sub">${x[2]}</p><button class="btn" onclick="exportCSV('${x[1]}')">Download CSV →</button></div>`).join('')}</div>`}
 function go(page){current=page;document.querySelectorAll('#nav button[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));render();window.scrollTo(0,0)}
 $('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)go(b.dataset.page)});
 $('#globalSearch').addEventListener('input',()=>{if(configs[current])render()});
-function openForm(key,record){activeConfig=key;editIndex=record?db[key].findIndex(x=>x.id===record.id):-1;let c=configs[key];$('#modalTitle').textContent=(record?'Edit ':'Add ')+c.title.replace(/s$/,'');$('#formgrid').innerHTML=c.fields.map(f=>{let val=record?.[f[0]]??'';if(f[0]==='id'&&!record)val=key.slice(0,3).toUpperCase()+'-'+Math.floor(1000+Math.random()*8999);let type=f[2]||'text';let input=type==='select'?`<select name="${f[0]}">${f[3].split(',').map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${f[0]}">${val}</textarea>`:`<input name="${f[0]}" type="${type}" value="${val}" ${f[0]==='id'?'readonly':''} required>`;return `<div class="formfield ${type==='textarea'?'full':''}"><label>${f[1]}</label>${input}</div>`}).join('');$('#modalback').classList.add('show')}
+function openForm(key,record){if(currentUser.role==='Viewer'){toast('Viewer accounts are read-only.');return}activeConfig=key;editIndex=record?db[key].findIndex(x=>x.id===record.id):-1;let c=configs[key];$('#modalTitle').textContent=(record?'Edit ':'Add ')+c.title.replace(/s$/,'');$('#formgrid').innerHTML=c.fields.map(f=>{let val=record?.[f[0]]??'';if(f[0]==='id'&&!record)val=key.slice(0,3).toUpperCase()+'-'+Math.floor(1000+Math.random()*8999);let type=f[2]||'text';let input=type==='select'?`<select name="${f[0]}">${f[3].split(',').map(v=>`<option ${v===val?'selected':''}>${v}</option>`).join('')}</select>`:type==='textarea'?`<textarea name="${f[0]}">${val}</textarea>`:`<input name="${f[0]}" type="${type}" value="${val}" ${f[0]==='id'?'readonly':''} required>`;return `<div class="formfield ${type==='textarea'?'full':''}"><label>${f[1]}</label>${input}</div>`}).join('');$('#modalback').classList.add('show')}
 function editRecord(k,id){let r=db[k].find(x=>x.id===id);openForm(k,r)}
-async function deleteRecord(k,id){if(!confirm('Delete '+id+'? This cannot be undone.'))return;let previous=db[k];db[k]=db[k].filter(x=>x.id!==id);try{await persist()}catch(e){db[k]=previous;toast('Could not save the record change. Check the workspace server.');return}render();toast('Record deleted')}
+async function deleteRecord(k,id){if(currentUser.role==='Viewer'){toast('Viewer accounts are read-only.');return}if(!confirm('Delete '+id+'? This cannot be undone.'))return;let previous=db[k];db[k]=db[k].filter(x=>x.id!==id);try{await persist()}catch(e){db[k]=previous;toast('Could not save the record change. Check the workspace.');return}render();toast('Record deleted')}
 $('#cancelModal').onclick=()=>$('#modalback').classList.remove('show');
 function exportCSV(k){let rows=db[k],headers=configs[k].fields.map(f=>f[0]);let csv=[headers.join(','),...rows.map(r=>headers.map(h=>'"'+String(r[h]??'').replaceAll('"','""')+'"').join(','))].join('\n');download(csv,k+'-data.csv','text/csv');toast('CSV export prepared')}
 function exportAll(){Object.keys(configs).forEach(k=>exportCSV(k));toast('Preparing module exports')}
@@ -152,40 +205,11 @@ function download(data,name,type){let blob=new Blob([data],{type}),url=URL.creat
 function teamPage(){
  let canManage=['Admin','Manager','HR'].includes(currentUser.role);
  let activeCount=teamUsers.filter(u=>u.status==='Active').length;
- return `<div class="welcome"><div><h1>Team & access</h1><div class="sub">${teamUsers.length} workspace accounts · ${activeCount} active</div></div>${canManage?'<button class="btn primary" onclick="openTeamForm()">＋ Add person</button>':''}</div>
+ return `<div class="welcome"><div><h1>Team & access</h1><div class="sub">${teamUsers.length} workspace accounts · ${activeCount} active</div></div></div>
+ ${canManage?'<div class="notice">Sign-in accounts are securely managed in Supabase. Add users in Authentication, then assign their workspace role in the Supabase SQL Editor. Passwords are never stored in this app.</div>':''}
  <div class="grid metrics">${metric('Team members',teamUsers.length,'♙','Total accounts')}${metric('Active users',activeCount,'✓','Can sign in')}${metric('Managers / HR',teamUsers.filter(u=>['Manager','HR','Admin'].includes(u.role)).length,'♙','Management roles')}${metric('Restricted viewers',teamUsers.filter(u=>u.role==='Viewer').length,'◉','Read-only access')}</div>
- <div class="tablewrap"><table class="data"><thead><tr><th>Person</th><th>Contact</th><th>Role</th><th>Department</th><th>Permissions</th><th>Status</th><th>Last login</th><th>Actions</th></tr></thead><tbody>${teamUsers.map(u=>`<tr><td><b>${u.name||'-'}</b><br><small class="muted">${u.jobTitle||'No job title'} · ${u.id}</small></td><td>${u.email}<br><small class="muted">${u.phone||'No phone'}</small></td><td><span class="pill role-${u.role.toLowerCase()}">${u.role}</span></td><td>${u.department||'-'}<br><small class="muted">${u.manager||'No manager'}</small></td><td><div class="permissions">${(u.permissions||roleAccess[u.role]||[]).slice(0,4).map(p=>`<span class="permission-chip">${p}</span>`).join('')}</div></td><td><span class="pill ${u.status==='Active'?'':u.status==='Invited'?'warn':'bad'}">${u.status||'Active'}${u.expires?' · '+u.expires:''}</span></td><td>${u.lastLogin?u.lastLogin.replace('T',' ').slice(0,16):'Never'}</td><td class="rowactions">${canManage?`<button onclick="openTeamForm('${u.id}')">Edit</button>${u.id==='USR-001'?'':`<button class="danger" onclick="deleteTeamUser('${u.id}')">Remove</button>`}`:'View only'}</td></tr>`).join('')}</tbody></table></div>
- <div class="card" style="margin-top:16px"><div class="cardhead"><h3>Recent access activity</h3><button class="btn" onclick="exportAudit()">⇩ Export activity</button></div><div class="list">${auditLogs.length?auditLogs.slice(-10).reverse().map(a=>`<div class="listrow"><div><b>${a.action}</b><div class="muted">${a.user||'-'} · ${a.by||'-'}</div></div><small class="muted">${a.time||''}</small></div>`).join(''):'<div class="empty">No account activity yet.</div>'}</div></div>`;
-}
-function openTeamForm(id){
- if(!['Admin','Manager','HR'].includes(currentUser.role))return;
- let u=id?teamUsers.find(x=>x.id===id):null;
- activeConfig='team';editIndex=u?teamUsers.findIndex(x=>x.id===id):-1;
- $('#modalTitle').textContent=u?'Edit account':'Add person';
- let selectedPermissions=u?.permissions||roleAccess[u?.role||'Employee']||[];
- $('#formgrid').innerHTML=`
- <div class="formfield"><label>Full name</label><input name="name" value="${u?.name||''}" required></div>
- <div class="formfield"><label>Email address</label><input name="email" type="email" value="${u?.email||''}" required></div>
- <div class="formfield"><label>Login password</label><input name="password" type="password" minlength="12" ${u?'placeholder="Leave blank to keep current password"':'required'}></div>
- <div class="formfield"><label>Role</label><select name="role">${['Admin','Manager','HR','Staff','Employee','Viewer'].map(r=>`<option ${u?.role===r?'selected':''}>${r}</option>`).join('')}</select></div>
- <div class="formfield"><label>Job title</label><input name="jobTitle" value="${u?.jobTitle||''}" placeholder="e.g. Project Manager"></div>
- <div class="formfield"><label>Department</label><select name="department">${['Administration','Management','Human Resources','Sales','Marketing','Design','Development','Finance','Operations','Support'].map(v=>`<option ${u?.department===v?'selected':''}>${v}</option>`).join('')}</select></div>
- <div class="formfield"><label>Direct manager</label><input name="manager" value="${u?.manager||''}" placeholder="Manager name"></div>
- <div class="formfield"><label>Phone number</label><input name="phone" value="${u?.phone||''}" placeholder="+44 ..."></div>
- <div class="formfield"><label>Account status</label><select name="status">${['Active','Invited','Inactive'].map(s=>`<option ${u?.status===s?'selected':''}>${s}</option>`).join('')}</select></div>
- <div class="formfield"><label>Access expires</label><input name="expires" type="date" value="${u?.expires||''}"></div>
- <div class="formfield full"><label>Custom workspace permissions</label><div class="permissions">${[['overview','Overview'],['ecommerce','E-commerce'],['agency','Agency'],['orders','Orders'],['products','Products'],['customers','Customers'],['suppliers','Suppliers'],['campaigns','Marketing'],['clients','Clients'],['projects','Projects'],['tasks','Tasks'],['employees','Employees'],['invoices','Invoices'],['feedback','Feedback'],['finance','Finance'],['reports','Reports'],['team','Team & Access']].map(p=>`<label class="permission-chip" style="padding:8px 10px"><input type="checkbox" name="permissions" value="${p[0]}" ${(selectedPermissions.includes(p[0])||selectedPermissions.includes('All pages'))?'checked':''}> ${p[1]}</label>`).join('')}</div><small class="muted">Check only the areas this person should access.</small></div>`;
- $('#modalback').classList.add('show');
-}
-async function deleteTeamUser(id){
- if(!confirm('Remove this person from the workspace?'))return;
- let previousUsers=teamUsers;
- let previousAuditLogs=auditLogs.slice();
- let removed=teamUsers.find(u=>u.id===id);
- teamUsers=teamUsers.filter(u=>u.id!==id);
- auditLogs.push({time:new Date().toISOString(),user:removed?.name||id,action:'Account removed',by:currentUser.name});
- try{await persist()}catch(e){teamUsers=previousUsers;auditLogs=previousAuditLogs;toast('Could not save the account change. Check the workspace server.');return}
- render();toast('Account removed');
+ <div class="tablewrap"><table class="data"><thead><tr><th>Person</th><th>Contact</th><th>Role</th><th>Department</th><th>Permissions</th><th>Status</th><th>Actions</th></tr></thead><tbody>${teamUsers.map(u=>`<tr><td><b>${u.name||'-'}</b><br><small class="muted">${u.jobTitle||'Workspace member'}</small></td><td>${u.email}<br><small class="muted">${u.phone||'No phone'}</small></td><td><span class="pill role-${u.role.toLowerCase()}">${u.role}</span></td><td>${u.department||'-'}<br><small class="muted">${u.manager||'No manager'}</small></td><td><div class="permissions">${(u.permissions||roleAccess[u.role]||[]).slice(0,4).map(p=>`<span class="permission-chip">${p}</span>`).join('')}</div></td><td><span class="pill ${u.status==='Active'?'':u.status==='Invited'?'warn':'bad'}">${u.status||'Active'}${u.expires?' · '+u.expires:''}</span></td><td>${canManage?'Managed in Supabase':'View only'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card" style="margin-top:16px"><div class="cardhead"><h3>Recent workspace activity</h3><button class="btn" onclick="exportAudit()">⇩ Export activity</button></div><div class="list">${auditLogs.length?auditLogs.slice(-10).reverse().map(a=>`<div class="listrow"><div><b>${a.action}</b><div class="muted">${a.user||'-'} · ${a.by||'-'}</div></div><small class="muted">${a.time||''}</small></div>`).join(''):'<div class="empty">No workspace activity yet.</div>'}</div></div>`;
 }
 function exportAudit(){
  let csv='Time,Action,Account,Changed by\n'+auditLogs.map(a=>`"${a.time||''}","${a.action||''}","${a.user||''}","${a.by||''}"`).join('\n');
@@ -203,8 +227,16 @@ function applyAccess(){
 }
 function showLoginMessage(message){let el=$('#loginMessage');el.textContent=message;el.hidden=!message}
 async function signOut(){
- try{let response=await fetch('/api/logout',{method:'POST'});if(!response.ok)throw new Error(`Sign-out failed (${response.status})`)}catch(error){showLoginMessage('Could not securely sign out. Check your connection and try again.');return}
- document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#profileMenu').classList.remove('show');$('#loginback').classList.add('show');$('#loginEmail').value='';$('#loginPassword').value='';$('#loginPassword').type='password';$('#togglePassword').textContent='Show';$('#togglePassword').setAttribute('aria-label','Show password');$('#togglePassword').setAttribute('aria-pressed','false');showLoginMessage('')
+ let revokeFailed=false;
+ try{
+  if(authSession){
+   let response=await fetch(`${SUPABASE_URL}/auth/v1/logout`,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':`Bearer ${authSession.access_token}`}});
+   if(!response.ok)revokeFailed=true;
+  }
+ }catch(error){revokeFailed=true}
+ clearAuthSession();currentUser={id:'',name:'',email:'',role:'Viewer',permissions:[]};teamUsers=[];
+ document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#profileMenu').classList.remove('show');$('#loginback').classList.add('show');$('#loginEmail').value='';$('#loginPassword').value='';$('#loginPassword').type='password';$('#togglePassword').textContent='Show';$('#togglePassword').setAttribute('aria-label','Show password');$('#togglePassword').setAttribute('aria-pressed','false');
+ showLoginMessage(revokeFailed?'Signed out on this device, but the server could not revoke the session. Try again when connected.':'');
 }
 $('#loginEmail').addEventListener('input',()=>showLoginMessage(''));
 $('#loginPassword').addEventListener('input',()=>showLoginMessage(''));
@@ -221,35 +253,29 @@ $('#loginForm').onsubmit=async e=>{
  e.preventDefault();
  showLoginMessage('');
  let email=$('#loginEmail').value.trim().toLowerCase(),password=$('#loginPassword').value;
- let u=null;
  let submit=$('#loginSubmit'),submitLabel=$('.login-submit-label');
  submit.disabled=true;submitLabel.textContent='Checking account…';
  try{
-  let response=await fetch('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password})});
-  let data=await response.json().catch(()=>null);
-  if(!response.ok){
-   showLoginMessage(response.status===503
-    ? 'No workspace administrator is configured. Contact your hosting administrator.'
-    : response.status===429
-     ? 'Too many sign-in attempts. Wait a little while, then retry.'
-     : response.status===401
-    ? 'Sign-in failed. Check your details or contact your workspace administrator.'
-    : 'Sign-in is temporarily unavailable. Retry shortly or contact your workspace administrator.');
-   return;
-  }
-  u=data;
- }catch(e){
-  showLoginMessage('Can’t reach sign-in right now. Check your connection and retry; if it continues, contact your workspace administrator.');
-  return;
+  if(!supabaseConfigured())throw new Error('Supabase is not configured yet. Add the project URL and public anon key to supabase-config.js.');
+  let response=await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`,{
+   method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_ANON_KEY},
+   body:JSON.stringify({email,password})
+  });
+  if(!response.ok)throw new Error(response.status===400||response.status===401?'Sign-in failed. Check your email and password.':`Sign-in service error (${response.status}).`);
+  let session=await response.json();
+  if(!session.access_token||!session.user?.id)throw new Error('The sign-in service returned an invalid response.');
+  saveAuthSession(session);
+  await loadSharedState();
+  document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');$('#loginPassword').value='';applyAccess();
+  let allowed=currentUser.permissions?.includes('All pages')?roleAccess.Admin:(currentUser.permissions?.length?currentUser.permissions:(roleAccess[currentUser.role]||[]));
+  if(!allowed.includes(current))go(allowed[0]||'overview');else render();
+  toast('Signed in as '+currentUser.name);
+ }catch(error){
+  clearAuthSession();
+  showLoginMessage(error.message||'Could not sign in. Check your connection and try again.');
  }finally{
   submit.disabled=false;submitLabel.textContent='Enter workspace';
  }
- if(!u||!u.id){showLoginMessage('The sign-in service returned an unexpected response. Please try again or contact your workspace administrator.');return}
- currentUser=u;await loadSharedState();document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');$('#loginPassword').value='';applyAccess();
- let allowed=u.permissions?.includes('All pages')?roleAccess.Admin:(u.permissions?.length?u.permissions:(roleAccess[u.role]||[]));
- if(!allowed.includes(current))go(allowed[0]||'overview');
- else render();
- toast('Signed in as '+u.name);
 };
 function render(){
  if(!currentUser.id){$('#crumb').textContent='Sign in';$('#content').innerHTML='';return}
@@ -269,55 +295,31 @@ function render(){
 }
 $('#recordForm').onsubmit=async e=>{
  e.preventDefault();
- if(activeConfig==='team'){
-  let form=new FormData(e.target);
-  let obj=Object.fromEntries(form.entries());
-  obj.permissions=form.getAll('permissions');
-  if(!obj.permissions.length)obj.permissions=roleAccess[obj.role]||[];
-  obj.email=obj.email.trim().toLowerCase();
-  let duplicate=teamUsers.find(u=>(editIndex<0||u.id!==teamUsers[editIndex]?.id)&&u.email.toLowerCase()===obj.email);
-  if(duplicate){toast('This email is already used by '+duplicate.name);return}
-  if(editIndex<0&&!obj.password){toast('Enter a password for the new account.');return}
-  if(obj.role==='Admin')obj.permissions=['All pages'];
-  let previousUsers=teamUsers.map(user=>({...user}));
-  let previousAuditLogs=auditLogs.slice();
-  let previousUserId=currentUser.id;
-  if(editIndex>=0){
-   auditLogs.push({time:new Date().toISOString(),user:obj.name,action:'Account updated',by:currentUser.name});
-  }else{
-   auditLogs.push({time:new Date().toISOString(),user:obj.name,action:'Account created',by:currentUser.name});
-  }
-  if(editIndex>=0){
-   teamUsers[editIndex]={...teamUsers[editIndex],...obj};
-   if(teamUsers[editIndex].id===currentUser.id)currentUser=teamUsers[editIndex];
-  }else{
-   let nextId=Math.max(0,...teamUsers.map(user=>Number(String(user.id).replace('USR-',''))||0))+1;
-   teamUsers.unshift({id:'USR-'+String(nextId).padStart(3,'0'),...obj});
-  }
-  try{await persist()}catch(error){
-   teamUsers=previousUsers;
-   auditLogs=previousAuditLogs;
-   currentUser=teamUsers.find(user=>user.id===previousUserId)||teamUsers[0];
-   toast('Could not save the account. Check the workspace server and try again.');
-   return;
-  }
-  $('#modalback').classList.remove('show');render();toast(editIndex>=0?'Account updated':'Person added');return;
- }
  let obj=Object.fromEntries(new FormData(e.target).entries());
  configs[activeConfig].fields.forEach(f=>{if(f[2]==='number')obj[f[0]]=Number(obj[f[0]]||0)});
  let previousRows=db[activeConfig];
  db[activeConfig]=editIndex>=0
   ? previousRows.map((row,index)=>index===editIndex?{...row,...obj}:row)
   : [obj,...previousRows];
- try{await persist()}catch(error){db[activeConfig]=previousRows;toast('Could not save the record. Check the workspace server and try again.');return}
+ try{await persist()}catch(error){db[activeConfig]=previousRows;toast('Could not save the record. Check the workspace connection.');return}
  $('#modalback').classList.remove('show');render();toast(editIndex>=0?'Record updated':'New record added');
 };
-fetch('/api/session').then(async response=>{
- if(!response.ok)throw new Error('No active session');
- currentUser=await response.json();
- document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');
- await loadSharedState();
-}).catch(()=>{
- document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#loginback').classList.add('show');
-}).finally(()=>render());
+(async()=>{
+ try{
+  let saved=sessionStorage.getItem(SESSION_KEY);
+  if(saved){
+   authSession=JSON.parse(saved);
+   if(!authSession?.access_token||!authSession?.refresh_token)throw new Error('Your saved sign-in is invalid.');
+   if(Number(authSession.expires_at)*1000<Date.now()+30000)await refreshAuthSession();
+   await loadSharedState();
+   document.documentElement.classList.remove('login-active');document.body.classList.remove('login-active');$('#loginback').classList.remove('show');applyAccess();
+  }else if(!supabaseConfigured()){
+   showLoginMessage('Supabase is not configured yet. Add the project URL and public anon key to supabase-config.js.');
+  }
+ }catch(error){
+  clearAuthSession();
+  document.documentElement.classList.add('login-active');document.body.classList.add('login-active');$('#loginback').classList.add('show');
+  showLoginMessage(error.message||'Could not restore your sign-in. Please sign in again.');
+ }finally{render()}
+})();
 </script></body></html>
