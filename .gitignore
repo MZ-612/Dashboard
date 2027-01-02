@@ -1,9 +1,14 @@
 __pycache__/
 *.py[cod]
-workspace-state.json
-workspace-state.json.tmp
+data/
+.venv/
+*.sqlite
+*.sqlite3
+*.db
 .env
 .env.*
 *.log
 test-results/
+.pytest_cache/
+.coverage
 
