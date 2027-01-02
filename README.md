@@ -1,27 +1,65 @@
 # DigiSolvo
 
-DigiSolvo is a static dashboard hosted on GitHub Pages. Supabase provides
-password authentication and shared database storage; no password or Supabase
-service-role key is stored in the website.
+DigiSolvo is a Python-served business workspace for e-commerce and digital
+agency operations. Flask serves the interface and same-origin JSON API;
+SQLite stores shared records, team accounts, hashed passwords, and sessions.
+There are no demo credentials or public database keys in the application.
 
-## One-time Supabase setup
+## Run locally
 
-1. Create a Supabase project. In **SQL Editor**, run `supabase-setup.sql`.
-2. In **Authentication > Users**, create the admin user and confirm its email.
-   Use a new password that has not been shared in chat.
-3. In SQL Editor, run `supabase-admin.sql` to grant that user the Admin role.
+Use Python 3.10 or later:
 
-4. In Supabase **Project Settings > API**, copy the project URL and anon or
-   publishable key into `supabase-config.js`. These values are public; never
-   put a service-role key in this file.
-5. Set the Supabase Auth site URL to
-   `https://mz-612.github.io/Dashboard/`. Disable public sign-ups; create users
-   in Supabase Authentication and assign each one a row in
-   `workspace_members`.
-6. GitHub Pages publishes the login-enabled app at
-   <https://mz-612.github.io/Dashboard/>.
+```sh
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+export DIGISOLVO_ADMIN_NAME="Workspace Admin"
+export DIGISOLVO_ADMIN_EMAIL="you@your-company.example"
+export DIGISOLVO_ADMIN_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+python app.py
+```
 
-The SQL setup applies row-level security, returns only data allowed by each
-member's role and permissions, and prevents Viewer accounts from writing.
-Team accounts and roles are managed in Supabase, not in the dashboard. Do not
-commit passwords, user data, or a service-role key.
+Open <http://127.0.0.1:8000>. On first startup, the app creates the Admin
+account only when the database has no users. The three `DIGISOLVO_ADMIN_*`
+variables must be set together; after initialization, changing them does not
+change the saved account. Set a new account password through **Team & Access**.
+
+By default, the SQLite database is `data/digisolvo.sqlite3`. Set
+`DIGISOLVO_DATABASE_PATH` to choose another location. Keep this database on
+persistent storage and back it up securely; it contains private workspace
+records. The app creates its directory and database automatically.
+
+## Deploy
+
+Deploy to a Python-capable host that provides a persistent disk/volume, such
+as a configured Render or Railway service. Configure:
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `gunicorn --bind 0.0.0.0:$PORT app:app`
+- `DIGISOLVO_DATABASE_PATH`: a path on the persistent disk, for example
+  `/var/data/digisolvo.sqlite3`
+- `DIGISOLVO_COOKIE_SECURE=true`
+- `DIGISOLVO_ADMIN_NAME`, `DIGISOLVO_ADMIN_EMAIL`, and
+  `DIGISOLVO_ADMIN_PASSWORD` as private environment variables for the first
+  startup only
+
+Enable HTTPS, restrict access to deployment logs and backups, and rotate or
+remove the bootstrap password from the host's environment after account
+initialization. Set a new password from the team access screen if needed.
+Never deploy this service with `debug=True`, expose the SQLite file, or put
+environment values in source control. GitHub Pages is not a production host
+for this project because it cannot run the Python API.
+
+The server uses expiring HttpOnly, SameSite cookies, hashed session tokens,
+PBKDF2 password hashes, per-IP/email login throttling, and server-side role
+and page checks on private API requests. Viewer accounts are read-only.
+Cross-site write origins are rejected. SQLite should be hosted on a single
+service instance with a persistent local volume; use a shared database service
+instead if horizontally scaling the app.
+
+## Tests
+
+```sh
+python -m unittest discover -s tests -v
+node --check app.js
+```

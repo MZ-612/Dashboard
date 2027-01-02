@@ -397,6 +397,39 @@ body.login-active #loginback.loginback {
   color: #56617b;
 }
 
+.permission-field {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.permission-field legend {
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.permission-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+
+.permission-grid label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #49536b;
+  font-size: 11px;
+}
+
+.permission-grid input {
+  accent-color: var(--blue);
+}
+
 @keyframes login-arrive {
   from { opacity: 0; transform: translateY(16px) scale(.985); }
   to { opacity: 1; transform: none; }
@@ -442,6 +475,11 @@ body.login-active #loginback.loginback {
   #loginback .login-orbit { width: 105px; right: 5%; }
   #loginback .login-visual-copy h1 { font-size: 34px; }
   #loginback .login-panel { padding: 28px 22px; }
+}
+
+@media (max-width: 680px) {
+  .permission-grid { grid-template-columns: 1fr; }
+  .topright .status-badge { display: none; }
 }
 
 @media (max-height: 620px) and (min-width: 761px) {
